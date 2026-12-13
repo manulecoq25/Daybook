@@ -1,0 +1,16 @@
+{
+  "name": "daybook",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Personal planner: tasks, schedule and projects in one list, synced between devices, with push reminders.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node tests/reminders.test.js"
+  },
+  "engines": { "node": ">=20" },
+  "dependencies": {
+    "pg": "8.23.1",
+    "web-push": "3.6.7"
+  }
+}

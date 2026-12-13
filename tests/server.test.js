@@ -1,0 +1,163 @@
+'use strict';
+/* Server tests against a real Postgres: TEST_DATABASE_URL=postgres://... node tests/server.test.js
+   Covers accounts, security rules, sync, live updates, push delivery and static files. */
+const assert = require('assert');
+const http = require('http');
+process.env.DATABASE_URL = process.env.TEST_DATABASE_URL || 'postgres://postgres@localhost:5433/daybook?host=/tmp';
+const { server, migrate, runReminders, pool } = require('../server');
+
+let base, passed = 0;
+const results = [];
+async function t(name, fn) {
+  try { await fn(); passed++; results.push(['PASS', name]); console.log('ok  ', name); }
+  catch (e) { results.push(['FAIL', name, e.message]); console.log('FAIL', name, '→', e.message); }
+}
+function client(ip) {
+  const jar = {};
+  return async function call(path, opt = {}) {
+    const headers = Object.assign({ 'Content-Type': 'application/json', 'X-Daybook': '1', 'X-Forwarded-For': ip || '10.0.0.1' }, opt.headers || {});
+    const cookie = Object.entries(jar).map(([k, v]) => `${k}=${v}`).join('; ');
+    if (cookie) headers.Cookie = cookie;
+    const r = await fetch(base + path, { method: opt.method || 'GET', headers, body: opt.body ? JSON.stringify(opt.body) : undefined, redirect: 'manual' });
+    const sc = r.headers.get('set-cookie');
+    if (sc) { const [kv] = sc.split(';'); const [k, v] = kv.split('='); if (v) jar[k] = v; else delete jar[k]; }
+    let body = null; const text = await r.text(); try { body = JSON.parse(text); } catch (e) { body = text; }
+    return { status: r.status, body, headers: r.headers, setCookie: sc };
+  };
+}
+
+(async () => {
+  await pool.query('drop schema public cascade; create schema public;');
+  await migrate();
+  await new Promise((r) => server.listen(0, r));
+  base = 'http://127.0.0.1:' + server.address().port;
+  const A = client('10.0.0.1'), B = client('10.0.0.2'), anon = client('10.0.0.3');
+  let aUser;
+
+  await t('health check answers', async () => { const r = await anon('/healthz'); assert.strictEqual(r.status, 200); });
+  await t('new install offers the first account', async () => {
+    const r = await anon('/api/me'); assert.strictEqual(r.status, 401); assert.strictEqual(r.body.canSignup, true);
+  });
+  await t('writes without the app header are refused (cross-site protection)', async () => {
+    const r = await anon('/api/signup', { method: 'POST', headers: { 'X-Daybook': '' }, body: { email: 'x@y.z', password: '12345678' } });
+    assert.strictEqual(r.status, 403);
+  });
+  await t('short password refused', async () => {
+    const r = await A('/api/signup', { method: 'POST', body: { email: 'charles@example.com', password: 'short' } }); assert.strictEqual(r.status, 400);
+  });
+  await t('owner account created, session cookie is HttpOnly and SameSite', async () => {
+    const r = await A('/api/signup', { method: 'POST', body: { email: 'Charles@Example.com', password: 'correct horse 1' } });
+    assert.strictEqual(r.status, 200); aUser = r.body.user; assert.strictEqual(aUser.email, 'charles@example.com');
+    assert.match(r.setCookie, /HttpOnly/); assert.match(r.setCookie, /SameSite=Lax/);
+    assert.strictEqual((await A('/api/me')).body.user.id, aUser.id);
+  });
+  await t('nobody else can create an account afterwards', async () => {
+    const r = await B('/api/signup', { method: 'POST', body: { email: 'intruder@example.com', password: 'password123' } });
+    assert.strictEqual(r.status, 403);
+    assert.strictEqual((await anon('/api/me')).body.canSignup, false);
+  });
+  await t('signed-out requests get nothing', async () => {
+    assert.strictEqual((await anon('/api/sync')).status, 401);
+    assert.strictEqual((await anon('/api/ops', { method: 'POST', body: { ops: [] } })).status, 401);
+  });
+  await t('wrong password refused; 10 failures lock that address only', async () => {
+    const X = client('10.9.9.9');
+    for (let i = 0; i < 10; i++) assert.strictEqual((await X('/api/login', { method: 'POST', body: { email: 'charles@example.com', password: 'nope' + i } })).status, 401);
+    assert.strictEqual((await X('/api/login', { method: 'POST', body: { email: 'charles@example.com', password: 'correct horse 1' } })).status, 429);
+    const Y = client('10.8.8.8');
+    assert.strictEqual((await Y('/api/login', { method: 'POST', body: { email: 'charles@example.com', password: 'correct horse 1' } })).status, 200);
+  });
+  await t('save, update, delete and read back changes since a point', async () => {
+    let r = await A('/api/ops', { method: 'POST', body: { ops: [
+      { t: 'set', c: 'tasks', id: 't1', data: { title: 'Call Moja', status: 'open' } },
+      { t: 'set', c: 'projects', id: 'p1', data: { name: 'Moja' } },
+      { t: 'set', c: 'tasks', id: 't2', data: { title: 'Temp', status: 'open' } }] } });
+    assert.strictEqual(r.status, 200);
+    const full = await A('/api/sync?since=0');
+    assert.strictEqual(full.body.rows.length, 3);
+    const mark = full.body.rev;
+    await A('/api/ops', { method: 'POST', body: { ops: [{ t: 'set', c: 'tasks', id: 't1', data: { title: 'Call Moja back', status: 'open' } }, { t: 'del', c: 'tasks', id: 't2' }] } });
+    const d = await A('/api/sync?since=' + mark);
+    assert.strictEqual(d.body.rows.length, 2);
+    assert.strictEqual(d.body.rows.find((x) => x.id === 't1').data.title, 'Call Moja back');
+    assert.strictEqual(d.body.rows.find((x) => x.id === 't2').deleted, true);
+  });
+  await t('bad operations are ignored, oversized requests refused', async () => {
+    await A('/api/ops', { method: 'POST', body: { ops: [{ t: 'set', c: 'users', id: 'x', data: {} }, { t: 'set', c: 'tasks', id: 'a/b', data: {} }, { t: 'set', c: 'tasks', id: 'arr', data: [1] }] } });
+    const rows = (await A('/api/sync?since=0')).body.rows;
+    assert(!rows.some((r) => ['x', 'a/b', 'arr'].includes(r.id)));
+    const big = await A('/api/ops', { method: 'POST', body: { ops: [{ t: 'set', c: 'tasks', id: 'big', data: { s: 'x'.repeat(2.2e6) } }] } });
+    assert.strictEqual(big.status, 413);
+  });
+  await t('a second user (if sign-up is opened) sees none of the owner’s data', async () => {
+    process.env.OPEN_SIGNUP = 'true';
+    const r = await B('/api/signup', { method: 'POST', body: { email: 'other@example.com', password: 'password123' } });
+    process.env.OPEN_SIGNUP = '';
+    assert.strictEqual(r.status, 200);
+    assert.strictEqual((await B('/api/sync?since=0')).body.rows.length, 0);
+    await B('/api/ops', { method: 'POST', body: { ops: [{ t: 'del', c: 'tasks', id: 't1' }] } });
+    assert.strictEqual((await A('/api/sync?since=0')).body.rows.find((x) => x.id === 't1').deleted, false);
+  });
+  await t('live update reaches another open device within a second', async () => {
+    const me = await A('/api/me');
+    const cookie = 'db_s=' + (await (async () => { const r = await client('10.7.7.7')('/api/login', { method: 'POST', body: { email: 'charles@example.com', password: 'correct horse 1' } }); return r.setCookie.split(';')[0].split('=')[1]; })());
+    const got = await new Promise((resolve, reject) => {
+      const req = http.get(base + '/api/events', { headers: { Cookie: cookie } }, (res) => {
+        let buf = '';
+        res.on('data', (c) => { buf += c; if (buf.includes('event: change')) { req.destroy(); resolve(true); } });
+      });
+      req.on('error', () => {});
+      setTimeout(() => A('/api/ops', { method: 'POST', body: { ops: [{ t: 'set', c: 'tasks', id: 'live', data: { title: 'Live' } }] } }), 200);
+      setTimeout(() => { req.destroy(); reject(new Error('no live event within 1.5 s')); }, 1500);
+    });
+    assert(got && me.body.user);
+  });
+  await t('push: only real https subscriptions accepted', async () => {
+    assert.strictEqual((await A('/api/push/key')).body.publicKey.length > 40, true);
+    const r = await A('/api/push/subscribe', { method: 'POST', body: { sub: { endpoint: 'http://evil.example/x', keys: { p256dh: 'a', auth: 'b' } } } });
+    assert.strictEqual(r.status, 400);
+  });
+  await t('push: a due reminder is delivered once, encrypted, and dead devices are removed', async () => {
+    const hits = []; let reply = 201;
+    const { execSync } = require('child_process');
+    execSync('openssl req -x509 -newkey rsa:2048 -nodes -keyout /tmp/push-key.pem -out /tmp/push-cert.pem -days 1 -subj /CN=127.0.0.1 2>/dev/null');
+    process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0'; // test-only: trust the throwaway certificate of the fake push service
+    const fs = require('fs');
+    const push = require('https').createServer({ key: fs.readFileSync('/tmp/push-key.pem'), cert: fs.readFileSync('/tmp/push-cert.pem') }, (req, res) => { let n = 0; req.on('data', (c) => (n += c.length)); req.on('end', () => { hits.push({ h: req.headers, n }); res.writeHead(reply); res.end(); }); });
+    await new Promise((r) => push.listen(0, r));
+    const endpoint = 'https://127.0.0.1:' + push.address().port + '/send/abc';
+    const keys = { p256dh: 'BNcRdreALRFXTkOOUHK1EtK2wtaz5Ry4YfYCA_0QTpQtUbVlUls0VJXg7A8u-Ts1XbjhazAkj7I99e8QcYP7DkM', auth: 'tBHItJI5svbpez7KI4CCXg' };
+    await pool.query('insert into push_subs (endpoint, user_id, sub, tz) values ($1, $2, $3, $4)', [endpoint, aUser.id, { endpoint, keys }, 'Africa/Porto-Novo']);
+    await A('/api/ops', { method: 'POST', body: { ops: [{ t: 'set', c: 'tasks', id: 'rem1', data: { title: 'Board call', status: 'open', due: '2026-12-14', time: '10:00' } }] } });
+    const now = Date.parse('2026-12-14T08:46:00Z');
+    await runReminders(now);
+    assert.strictEqual(hits.length, 1, 'one push sent');
+    assert.match(hits[0].h.authorization || '', /^vapid t=/);
+    assert.strictEqual(hits[0].h['content-encoding'], 'aes128gcm');
+    assert(hits[0].n > 50, 'payload is encrypted');
+    await runReminders(now + 60000);
+    assert.strictEqual(hits.length, 1, 'not sent twice');
+    reply = 410;
+    await A('/api/ops', { method: 'POST', body: { ops: [{ t: 'set', c: 'tasks', id: 'rem2', data: { title: 'Second', status: 'open', due: '2026-12-14', time: '10:01' } }] } });
+    await runReminders(now + 120000);
+    assert.strictEqual((await pool.query('select count(*)::int n from push_subs where endpoint = $1', [endpoint])).rows[0].n, 0);
+    push.close();
+  });
+  await t('app files served with security headers; no path escapes', async () => {
+    const r = await fetch(base + '/');
+    assert.strictEqual(r.status, 200);
+    assert.match(r.headers.get('content-security-policy'), /frame-ancestors 'none'/);
+    assert.strictEqual(r.headers.get('cache-control'), 'no-cache');
+    const sw = await fetch(base + '/sw.js'); assert.strictEqual(sw.status, 200);
+    const font = await fetch(base + '/fonts/young-serif-latin-400-normal.woff2'); assert.match(font.headers.get('cache-control'), /max-age/);
+    for (const p of ['/../server.js', '/%2e%2e/server.js', '/..%2fpackage.json']) assert.notStrictEqual((await fetch(base + p)).status, 200, p);
+  });
+  await t('sign out ends the session', async () => {
+    assert.strictEqual((await A('/api/logout', { method: 'POST' })).status, 200);
+    assert.strictEqual((await A('/api/me')).status, 401);
+  });
+
+  console.log(`\n${passed}/${results.length} server tests passed`);
+  require('fs').writeFileSync(__dirname + '/server-result.json', JSON.stringify(results, null, 1));
+  server.close(); await pool.end(); process.exit(passed === results.length ? 0 : 1);
+})().catch((e) => { console.error(e); process.exit(1); });

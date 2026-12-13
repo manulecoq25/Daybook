@@ -1,0 +1,68 @@
+# Daybook
+
+A personal planner: tasks, schedule and projects in one list, synced between your phone and computer, with reminders that arrive even when the app is closed.
+
+- **One line to add a task:** `Call Moja #moja !! fri @10:00 ^1h ~Moja` gives an urgent task in the Moja project, Friday at 10:00, a reminder an hour before, and marks it as waiting on Moja.
+- **Today, Week, Month, Projects, Waiting and Review views** of the same list. Repeating tasks move themselves forward.
+- **Works offline.** Changes made with no signal wait on the device and sync when you're back online.
+- **Live sync.** A change on one device shows on the others within a second.
+- **Push reminders** on iPhone (from the Home Screen), Android and desktop browsers, plus a daily briefing.
+
+## How it's built
+
+| Part | What it is |
+|---|---|
+| `public/` | The app: one HTML page, a sync layer (`store.js`), a service worker for offline use and push (`sw.js`), icons and self-hosted fonts |
+| `server.js` | Node server with two dependencies (`pg`, `web-push`): serves the app, accounts, sync API, live updates and the reminder sender |
+| `reminders.js` | Which reminders are due, in each person's own time zone |
+| `render.yaml` | Render Blueprint: one web service and one Postgres database |
+
+The server creates its own tables and push keys on first start. Nothing secret lives in this repository.
+
+## Deploy on Render
+
+1. In Render: **New → Blueprint**, pick this repository. Render reads `render.yaml` and creates:
+   - `daybook` web service (Starter, Frankfurt)
+   - `daybook-db` Postgres (Basic 256 MB, Frankfurt), linked to the service through `DATABASE_URL`
+2. Open the service URL. The first visit asks you to **create the owner account**. After that, nobody else can sign up (set `OPEN_SIGNUP=true` on the service only if you want more accounts).
+
+Pushes to `main` redeploy automatically.
+
+## Put it on your iPhone
+
+1. Open the Daybook URL in **Safari** and sign in.
+2. Tap **Share → Add to Home Screen**, then open Daybook from its new icon.
+3. In Daybook, tap the settings button → **Turn on notifications** → Allow. Then **Send a test**.
+
+iPhone only allows web notifications for apps opened from the Home Screen (iOS 16.4 or later).
+
+On a computer, open the URL in Chrome, Edge or Safari, sign in, and turn on notifications the same way. Chrome and Edge also offer **Install** in the address bar.
+
+## Move your data
+
+Settings → **Download a backup** saves everything as a JSON file. **Import a backup** loads one (used to move from the Claude version).
+
+## Run locally
+
+```bash
+npm install
+createdb daybook
+DATABASE_URL=postgres://localhost/daybook npm start   # http://localhost:3000
+```
+
+## Tests
+
+| Suite | Command | What it checks |
+|---|---|---|
+| Reminder timing | `npm test` | 13 checks: time zones, daylight saving, snooze, no duplicates, daily briefing |
+| Server | `TEST_DATABASE_URL=postgres://... node tests/server.test.js` | 16 checks: first-account-only sign-up, password lockout, cross-site protection, sync, isolation between accounts, live updates, encrypted push delivery, dead-device cleanup, static file safety |
+| App | `python3 -m http.server 8765 -d public` then `python3 tests/ui.py` | 50 checks on the page itself (capture, planning, repeats, follow-ups, reminders, mobile, accessibility) |
+| End to end | start the server, then `python3 tests/e2e.py http://127.0.0.1:3000` | 13 checks with a laptop and an iPhone-sized browser: sign-up, live sync both ways, offline queue, offline start, backup import, notification setup, sign-out |
+
+## Security
+
+- Passwords hashed with scrypt; sessions are random tokens stored hashed, in an HttpOnly, SameSite cookie.
+- Only the first account can be created unless `OPEN_SIGNUP=true`.
+- 10 failed sign-ins from one address lock that address for 15 minutes.
+- Every write needs a custom header, which other sites can't send; strict Content-Security-Policy; no framing.
+- Each account reads and writes only its own rows.

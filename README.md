@@ -21,12 +21,19 @@ The server creates its own tables and push keys on first start. Nothing secret l
 
 ## Deploy on Render
 
-1. In Render: **New → Blueprint**, pick this repository. Render reads `render.yaml` and creates:
-   - `daybook` web service (Starter, Frankfurt)
-   - `daybook-db` Postgres (Basic 256 MB, Frankfurt), linked to the service through `DATABASE_URL`
-2. Open the service URL. The first visit asks you to **create the owner account**. After that, nobody else can sign up (set `OPEN_SIGNUP=true` on the service only if you want more accounts).
+Daybook runs as two Render pieces on one Postgres instance named **Daybook**:
 
-Pushes to `main` redeploy automatically.
+| Piece | Plan | Job |
+|---|---|---|
+| `daybook` web service | Free | The app, accounts, sync. Sleeps after 15 idle minutes; the app shows your tasks from the device at once while it wakes (about a minute). |
+| `daybook-reminders` cron job | Pay per minute ($1/month minimum) | Every 5 minutes: sends due reminders and the daily briefing. |
+| `Daybook` Postgres | Basic | Your data. Created separately in the dashboard; `render.yaml` links to it by name. |
+
+1. Create the Postgres instance in Render and name it `Daybook` (Frankfurt).
+2. **New → Blueprint**, pick this repository. Render reads `render.yaml` and creates the web service and the cron job.
+3. Open the service URL. The first visit asks you to **create the owner account**. After that, nobody else can sign up (set `OPEN_SIGNUP=true` on the service only if you want more accounts).
+
+Pushes to `main` redeploy automatically. To keep Daybook inside a Postgres instance that already holds other databases, set `DATABASE_NAME=daybook` on both pieces: Daybook then creates and uses its own database there.
 
 ## Put it on your iPhone
 

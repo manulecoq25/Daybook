@@ -67,14 +67,16 @@ function client(ip) {
     const Y = client('10.8.8.8');
     assert.strictEqual((await Y('/api/login', { method: 'POST', body: { email: 'charles@example.com', password: 'correct horse 1' } })).status, 200);
   });
-  await t('save, update, delete and read back changes since a point', async () => {
+  await t('save tasks, projects and notes; update, delete, read back changes since a point', async () => {
     let r = await A('/api/ops', { method: 'POST', body: { ops: [
       { t: 'set', c: 'tasks', id: 't1', data: { title: 'Call Moja', status: 'open' } },
       { t: 'set', c: 'projects', id: 'p1', data: { name: 'Moja' } },
-      { t: 'set', c: 'tasks', id: 't2', data: { title: 'Temp', status: 'open' } }] } });
+      { t: 'set', c: 'tasks', id: 't2', data: { title: 'Temp', status: 'open' } },
+      { t: 'set', c: 'notes', id: 'n1', data: { kind: 'journal', title: 'Monday', body: 'Good day' } }] } });
     assert.strictEqual(r.status, 200);
     const full = await A('/api/sync?since=0');
-    assert.strictEqual(full.body.rows.length, 3);
+    assert.strictEqual(full.body.rows.length, 4);
+    assert.strictEqual(full.body.rows.find((x) => x.c === 'notes').data.body, 'Good day');
     const mark = full.body.rev;
     await A('/api/ops', { method: 'POST', body: { ops: [{ t: 'set', c: 'tasks', id: 't1', data: { title: 'Call Moja back', status: 'open' } }, { t: 'del', c: 'tasks', id: 't2' }] } });
     const d = await A('/api/sync?since=' + mark);

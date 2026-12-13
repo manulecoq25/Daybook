@@ -29,6 +29,8 @@ const desk={install:{state:async()=>'installed'},permissions:{state:async()=>per
  globalShortcut:{register:async a=>{__calls.shortcut.push(a);return true},unregister:async()=>{},unregisterAll:async()=>{}}};
 const sample=async()=>({text:''});
 sample.json=async()=>([{title:'Send revised contract to Moja',project:'Moja',pri:2,due:'2026-12-16',time:'10:00',rec:null,wait:''},{title:'Chase BetPawa signature',project:'',pri:1,due:'',time:'',rec:null,wait:'BetPawa'}]);
+window.__srLang=null;
+window.SpeechRecognition=window.webkitSpeechRecognition=class{constructor(){this.lang='';}start(){window.__srLang=this.lang;setTimeout(()=>{const r=[{0:{transcript:'bonjour à tous'},isFinal:true,length:1}];this.onresult&&this.onresult({resultIndex:0,results:r});setTimeout(()=>this.onend&&this.onend(),30)},50)}stop(){this.onend&&this.onend()}};
 window.claude={use:async n=>n==='db'?db:n==='desktop'?(window.__NODESK?null:desk):n==='sample'?sample:null};
 })();
 """
@@ -336,7 +338,7 @@ def _(X):
     seed = {'a': T('a', 'A very long task title that should wrap nicely on a small phone screen', due=MON, time='10:00', proj='p-moja', wait='Moja', rec={'t': 'weekly', 'dow': [1]}), 'r': T('r', 'Review me', status='review')}
     p = X.page(c, MON + 'T09:00:00', seed)
     bad = []
-    for v in ['today', 'week', 'month', 'projects', 'waiting', 'review']:
+    for v in ['today', 'week', 'month', 'projects', 'waiting', 'review', 'notes']:
         p.goto(URL + '#' + v); p.wait_for_timeout(120)
         w = p.evaluate('document.documentElement.scrollWidth')
         if w > 376: bad.append(f'{v}:{w}')
@@ -457,6 +459,117 @@ def _(X):
     small = p.evaluate("""()=>[...document.querySelectorAll('#qa,#qf .btn,nav a,.ic,.btn')].filter(e=>e.offsetParent).map(e=>[e.className||e.id,e.getBoundingClientRect().height]).filter(x=>x[1]<36)""")
     assert not small, small[:4]
 
+# ---------------- v5: easier adding, checklists, phone layout ----------------
+@test('Capture', 'Tap-to-set details: tomorrow, project and urgent without typing codes')
+def _(X):
+    c = X.ctx(); p = X.page(c, MON + 'T09:00:00')
+    p.fill('#qa', 'Sandbox keys'); p.click('[data-act=qx][data-v="2026-12-15"]')
+    p.click('[data-act=qxProj]'); p.click('#pop [data-pm=pick][data-v=p-moja]')
+    p.click('[data-act=qxPri]'); p.click('[data-act=qxPri]')
+    assert 'urgent' in p.inner_text('#qp') and 'Moja' in p.inner_text('#qp')
+    p.press('#qa', 'Enter'); p.wait_for_timeout(150)
+    t = next(t for t in st(p)['T'] if t['title'] == 'Sandbox keys')
+    assert t['due'] == '2026-12-15' and t['proj'] == 'p-moja' and t['pri'] == 2
+
+@test('Planning', 'Checklist inside a task: add steps, tick one, progress shows')
+def _(X):
+    c = X.ctx(); p = X.page(c, MON + 'T09:00:00', {'a': T('a', 'Board slides', due=MON)})
+    p.click('li[data-id="a"] .tb')
+    for s in ['Q3 numbers', 'Roadmap']:
+        p.fill('#e-step-new', s); p.press('#e-step-new', 'Enter')
+    p.check('#e-steps [data-si="0"]'); p.click('#edf button[type=submit]'); p.wait_for_timeout(150)
+    t = task(p, 'a'); assert [x['t'] for x in t['steps']] == ['Q3 numbers', 'Roadmap'] and t['steps'][0]['d'] is True
+    assert '1/2' in p.inner_text('li[data-id="a"]')
+
+@test('Mobile & quality', 'Phone: + opens the add sheet, adds, Escape closes it')
+def _(X):
+    c = X.ctx(viewport={'width': 375, 'height': 760}, has_touch=True, is_mobile=True); p = X.page(c, MON + 'T09:00:00')
+    p.click('#fab'); p.wait_for_timeout(300); assert p.locator('#add.open').count() == 1
+    p.fill('#qa', 'From the sheet'); p.press('#qa', 'Enter'); p.wait_for_timeout(150)
+    assert any(t['title'] == 'From the sheet' for t in st(p)['T'])
+    p.press('#qa', 'Escape'); p.wait_for_timeout(300); assert p.locator('#add.open').count() == 0
+
+@test('Mobile & quality', 'Phone: calendar day strip shows the chosen day')
+def _(X):
+    c = X.ctx(viewport={'width': 375, 'height': 760}, has_touch=True, is_mobile=True)
+    p = X.page(c, MON + 'T09:00:00', {'a': T('a', 'Wednesday thing', due='2026-12-16'), 'b': T('b', 'Monday thing', due=MON)})
+    p.goto(URL + '#week'); p.wait_for_timeout(150)
+    assert 'Monday thing' in p.inner_text('#main') and 'Wednesday thing' not in p.inner_text('#main')
+    p.click('[data-act=wkDay][data-d="2026-12-16"]'); p.wait_for_timeout(150)
+    assert 'Wednesday thing' in p.inner_text('#main')
+
+@test('Mobile & quality', 'Phone: must-win from the task menu')
+def _(X):
+    c = X.ctx(viewport={'width': 375, 'height': 760}, has_touch=True, is_mobile=True); p = X.page(c, MON + 'T09:00:00', {'a': T('a', 'Key task', due=MON)})
+    p.click('li[data-id="a"] [data-act=menu]'); p.click('#pop [data-pm=focus]'); p.wait_for_timeout(150)
+    assert task(p, 'a')['focus'] is True
+
+# ---------------- notes ----------------
+def note(p, id): return next((n for n in st(p)['N'] if n['id'] == id), None)
+
+@test('Notes', 'Write a note: it saves itself and appears in Notes')
+def _(X):
+    c = X.ctx(); p = X.page(c, MON + 'T09:00:00')
+    p.goto(URL + '#notes'); p.click('.nq [data-act=newNote][data-k=note]')
+    p.fill('#nt-title', 'Moja call'); p.fill('#nt-body', 'Go-live end of January #moja'); p.wait_for_timeout(900)
+    p.click('[data-act=ntClose]'); p.wait_for_timeout(150)
+    assert any(n['title'] == 'Moja call' for n in st(p)['N'])
+    assert 'Moja call' in p.inner_text('#main') and '#moja' in p.inner_text('#main')
+
+@test('Notes', 'An empty note is thrown away')
+def _(X):
+    c = X.ctx(); p = X.page(c, MON + 'T09:00:00')
+    p.goto(URL + '#notes'); p.click('.nq [data-act=newNote][data-k=idea]'); p.wait_for_timeout(200); p.click('[data-act=ntClose]'); p.wait_for_timeout(150)
+    assert st(p)['N'] == []
+
+@test('Notes', 'Today’s journal: one entry per day, reopened the second time')
+def _(X):
+    c = X.ctx(); p = X.page(c, MON + 'T09:00:00')
+    p.click('[data-act=journalToday]'); p.fill('#nt-body', 'Good day.'); p.wait_for_timeout(800); p.click('[data-act=ntClose]')
+    p.keyboard.press('j'); p.wait_for_timeout(200)
+    assert p.input_value('#nt-body') == 'Good day.'
+    p.click('[data-act=ntClose]'); p.wait_for_timeout(150)
+    js = [n for n in st(p)['N'] if n['kind'] == 'journal']
+    assert len(js) == 1 and js[0]['day'] == MON and js[0]['title'].startswith('Monday 14 December')
+
+@test('Notes', 'An idea becomes a project in one tap')
+def _(X):
+    c = X.ctx(); p = X.page(c, MON + 'T09:00:00')
+    p.goto(URL + '#notes'); p.click('.nq [data-act=newNote][data-k=idea]')
+    p.fill('#nt-title', 'Loyalty points'); p.fill('#nt-body', 'Agents earn points per ticket.')
+    p.click('#nt-more'); p.click('#pop [data-pm=pick][data-v=proj]'); p.wait_for_timeout(300); p.click('[data-act=ntClose]'); p.wait_for_timeout(150)
+    pr = next(x for x in st(p)['P'] if x['name'] == 'Loyalty points')
+    assert next(n for n in st(p)['N'] if n['title'] == 'Loyalty points')['proj'] == pr['id']
+
+@test('Notes', '“- ” lines become tasks, and are ticked in the note')
+def _(X):
+    c = X.ctx(); p = X.page(c, MON + 'T09:00:00')
+    p.goto(URL + '#notes'); p.click('.nq [data-act=newNote][data-k=note]')
+    p.fill('#nt-title', 'Meeting'); p.fill('#nt-body', '- Send contract fri #moja\n- Ask for keys\nJust a remark')
+    p.click('#nt-more'); p.click('#pop [data-pm=pick][data-v=tasks]'); p.wait_for_timeout(300)
+    ts = {t['title']: t for t in st(p)['T']}
+    assert ts['Send contract']['due'] == '2026-12-18' and ts['Send contract']['proj'] == 'p-moja' and 'Ask for keys' in ts
+    assert p.input_value('#nt-body').startswith('✓ Send contract')
+
+@test('Notes', 'Dictation writes into the note, in the chosen language')
+def _(X):
+    meta = {'settings': {'id': 'settings', 'defRem': '15', 'morning': '08:00', 'digest': 'off', 'sound': 0, 'voice': 'fr-FR'}}
+    c = X.ctx(); p = X.page(c, MON + 'T09:00:00', meta=meta)
+    p.goto(URL + '#notes'); p.click('.nq [data-act=dictate]'); p.wait_for_timeout(900)
+    assert 'bonjour à tous' in p.input_value('#nt-body') and p.evaluate('window.__srLang') == 'fr-FR'
+    p.click('[data-act=ntClose]'); p.wait_for_timeout(150)
+    assert any('bonjour' in n['body'] for n in st(p)['N'])
+
+@test('Notes', 'Search finds notes; #tags filter the list')
+def _(X):
+    c = X.ctx(); p = X.page(c, MON + 'T09:00:00')
+    p.evaluate("""()=>{const s=JSON.parse(localStorage.getItem('__fakedb'));s.notes={a:{id:'a',kind:'idea',title:'Audiobooks',body:'Synced text #itanva',upd:2},b:{id:'b',kind:'note',title:'Retail agents',body:'Points idea #retail',upd:1}};localStorage.setItem('__fakedb',JSON.stringify(s))}""")
+    p.reload(); p.wait_for_function("()=>__daybook.state().mode==='db'")
+    p.fill('#sr', 'synced text'); p.wait_for_timeout(100); assert 'Audiobooks' in p.inner_text('#main')
+    p.fill('#sr', ''); p.goto(URL + '#notes'); p.wait_for_timeout(100)
+    p.click('[data-act=ntag][data-k=retail]'); p.wait_for_timeout(100)
+    txt = p.inner_text('.ngrid'); assert 'Retail agents' in txt and 'Audiobooks' not in txt
+
 
 def main():
     res = []
@@ -471,7 +584,7 @@ def main():
                 msg = (str(e) or e.__class__.__name__).split('\n')[0][:240]
                 res.append((cat, name, False, msg))
         X.b.close()
-    WEIGHTS = {'Capture': 20, 'Planning': 20, 'Recurrence': 10, 'Follow-ups': 10, 'Notifications': 20, 'Sync': 10, 'Mobile & quality': 10}
+    WEIGHTS = {'Capture': 15, 'Planning': 15, 'Recurrence': 10, 'Follow-ups': 10, 'Notifications': 15, 'Sync': 10, 'Notes': 15, 'Mobile & quality': 10}
     total = 0
     out = {'categories': {}, 'tests': []}
     for cat, w in WEIGHTS.items():

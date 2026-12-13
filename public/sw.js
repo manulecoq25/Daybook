@@ -1,5 +1,5 @@
 /* Daybook service worker: works offline, shows push reminders. */
-const VERSION = 'daybook-1';
+const VERSION = 'daybook-5';
 const SHELL = [
   './', 'index.html', 'store.js', 'manifest.webmanifest',
   'fonts/young-serif-latin-400-normal.woff2', 'fonts/atkinson-hyperlegible-next-latin-400-normal.woff2',

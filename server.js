@@ -13,7 +13,7 @@ const { plan } = require('./reminders');
 const PORT = Number(process.env.PORT) || 3000;
 const PUB = path.join(__dirname, 'public');
 const openSignup = () => process.env.OPEN_SIGNUP === 'true'; // otherwise only the first account can be created
-const COLLS = new Set(['tasks', 'projects', 'meta']);
+const COLLS = new Set(['tasks', 'projects', 'meta', 'notes']);
 const scrypt = promisify(crypto.scrypt);
 
 /* DATABASE_URL points at a Postgres instance. If DATABASE_NAME is set, Daybook keeps its data in a

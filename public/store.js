@@ -7,7 +7,7 @@
    - changes from your other devices arrive live (server-sent events), and again whenever you return to the app. */
 (function () {
   'use strict';
-  var TABLES = ['tasks', 'projects', 'meta'];
+  var TABLES = ['tasks', 'projects', 'meta', 'notes'];
 
   async function api(path, opt) {
     opt = opt || {};
@@ -22,8 +22,8 @@
 
   function makeDb(uid, onStatus, onAuthLost) {
     var ck = 'daybook-cache-' + uid, qk = 'daybook-queue-' + uid, rk = 'daybook-rev-' + uid;
-    var cache = { tasks: {}, projects: {}, meta: {} }, queue = [], rev = 0, seq = 0, loaded = false;
-    var subs = { tasks: [], projects: [], meta: [] }, lastErr = null, flushing = false, loading = false, again = false;
+    var cache = { tasks: {}, projects: {}, meta: {}, notes: {} }, queue = [], rev = 0, seq = 0, loaded = false;
+    var subs = { tasks: [], projects: [], meta: [], notes: [] }, lastErr = null, flushing = false, loading = false, again = false;
     try { var c0 = JSON.parse(localStorage.getItem(ck) || '{}'); TABLES.forEach(function (t) { if (c0[t]) cache[t] = c0[t]; }); } catch (e) {}
     try { queue = JSON.parse(localStorage.getItem(qk) || '[]'); } catch (e) {}
     try { rev = Number(localStorage.getItem(rk) || 0) || 0; } catch (e) {}
@@ -111,6 +111,7 @@
         };
       },
       pending: function () { return queue.length; },
+      isLoaded: function () { return loaded; },
       refresh: refresh,
       close: function () { if (es) es.close(); }
     };

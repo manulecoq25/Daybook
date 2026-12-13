@@ -64,7 +64,7 @@ with sync_playwright() as pw:
 
     def offline_queue():
         ph_c.set_offline(True); ph.wait_for_timeout(200)
-        ph.fill('#qa', 'Written with no signal'); ph.press('#qa', 'Enter')
+        ph.click('#fab'); ph.fill('#qa', 'Written with no signal'); ph.press('#qa', 'Enter'); ph.press('#qa', 'Escape')
         until(ph, "() => /Offline, 1 change/.test(document.querySelector('#sync').innerText)")
         ph_c.set_offline(False)
         has(lap, 'Written with no signal', 8000)
@@ -84,8 +84,7 @@ with sync_playwright() as pw:
         f = os.path.join(tempfile.mkdtemp(), 'backup.json'); open(f, 'w').write(json.dumps(data))
         lap.click('#gear'); lap.set_input_files('#s-imp', f); lap.wait_for_timeout(300); lap.click('#s-x')
         lap.goto(BASE + '#projects'); has(lap, 'Vision 2030')
-        has(ph, 'Imported from Claude', 1) if False else None
-        ph.goto(BASE + '#week'); has(ph, 'Imported from Claude', 6000)
+        until(ph, "() => __daybook.state().T.some(t => t.title === 'Imported from Claude')", 6000)
     t('Backup: importing a file brings tasks and projects to every device', import_backup)
 
     def push_offer():
@@ -104,8 +103,14 @@ with sync_playwright() as pw:
         c.close()
     t('Notifications: iPhone in Safari is told to Add to Home Screen first', iphone_guidance)
 
+    def notes_sync():
+        lap.goto(BASE + '#notes'); lap.click('.nq [data-act=newNote][data-k=idea]')
+        lap.fill('#nt-title', 'Audiobooks for Itanva'); lap.fill('#nt-body', 'Synced text and audio'); lap.wait_for_timeout(900); lap.click('[data-act=ntClose]')
+        ph.goto(BASE + '#notes'); has(ph, 'Audiobooks for Itanva', 6000)
+    t('Notes: an idea written on the laptop shows on the phone', notes_sync)
+
     def no_overflow():
-        for v in ['today', 'week', 'month', 'projects', 'waiting', 'review']:
+        for v in ['today', 'week', 'month', 'projects', 'notes', 'waiting', 'review']:
             ph.goto(BASE + '#' + v); ph.wait_for_timeout(120)
             w = ph.evaluate('document.documentElement.scrollWidth'); assert w <= 391, f'{v}: {w}px'
     t('Phone: no sideways scrolling on any view', no_overflow)

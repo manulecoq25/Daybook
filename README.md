@@ -7,6 +7,9 @@ A personal planner: tasks, schedule and projects in one list, synced between you
 - **Works offline.** Changes made with no signal wait on the device and sync when you're back online.
 - **Live sync.** A change on one device shows on the others within a second.
 - **Push reminders** on iPhone (from the Home Screen), Android and desktop browsers, plus a daily briefing.
+- **Tap to add details:** the + button opens a sheet where you set date, time, project, priority, repeat and reminder by tapping; typing shortcuts still work.
+- **Checklists inside tasks**, with progress shown on the task.
+- **Notes:** journal (one entry per day), ideas and notes, with #tags, pinning, search and voice dictation (French or English). An idea becomes a project in one tap; lines starting with “- ” become tasks.
 
 ## How it's built
 
@@ -63,8 +66,8 @@ DATABASE_URL=postgres://localhost/daybook npm start   # http://localhost:3000
 |---|---|---|
 | Reminder timing | `npm test` | 13 checks: time zones, daylight saving, snooze, no duplicates, daily briefing |
 | Server | `TEST_DATABASE_URL=postgres://... node tests/server.test.js` | 16 checks: first-account-only sign-up, password lockout, cross-site protection, sync, isolation between accounts, live updates, encrypted push delivery, dead-device cleanup, static file safety |
-| App | `python3 -m http.server 8765 -d public` then `python3 tests/ui.py` | 50 checks on the page itself (capture, planning, repeats, follow-ups, reminders, mobile, accessibility) |
-| End to end | start the server, then `python3 tests/e2e.py http://127.0.0.1:3000` | 13 checks with a laptop and an iPhone-sized browser: sign-up, live sync both ways, offline queue, offline start, backup import, notification setup, sign-out |
+| App | `python3 -m http.server 8765 -d public` then `python3 tests/ui.py` | 62 checks on the page itself (capture, planning, repeats, follow-ups, reminders, notes and dictation, phone layout, accessibility) |
+| End to end | start the server, then `python3 tests/e2e.py http://127.0.0.1:3000` | 14 checks with a laptop and an iPhone-sized browser: sign-up, live sync both ways, offline queue, offline start, backup import, notes sync, notification setup, sign-out |
 
 ## Security
 

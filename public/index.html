@@ -465,6 +465,50 @@ dialog h3{font-size:1rem;margin:var(--s5) 0 var(--s2)}
 .voice{display:flex;align-items:center;gap:var(--s2);margin-top:var(--s1);color:var(--text-muted)}.voice audio{height:40px;max-width:260px}
 .fchip{display:inline-flex;align-items:center;gap:var(--s2);margin-top:var(--s1);padding:var(--s2) var(--s3);border:1px solid var(--line);border-radius:var(--r2);color:var(--text);text-decoration:none;max-width:100%}
 .fchip span:nth-child(2){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* roadmap */
+.road{list-style:none;margin:0;padding:0;position:relative}
+.road::before{content:"";position:absolute;left:13px;top:18px;bottom:18px;width:2px;background:var(--line)}
+.road li{position:relative}
+.rm{display:flex;align-items:center;gap:var(--s3);width:100%;padding:var(--s2) 0;border:0;background:none;text-align:left;color:var(--text);min-height:56px}
+.rm:hover .rt b{text-decoration:underline}
+.rd{position:relative;flex:none;width:28px;height:28px;display:grid;place-items:center}
+.rd::before{content:"";width:14px;height:14px;transform:rotate(45deg);border:2px solid var(--accent);background:var(--surface);border-radius:2px}
+.road li.done .rd::before{background:var(--accent)}.road li.done .rd svg{position:absolute;width:14px;height:14px;color:var(--on-accent);stroke-width:3}
+.road li.late .rd::before{border-color:var(--danger)}
+.road li.done .rt b{color:var(--text-muted)}
+.rt{flex:1;display:flex;flex-direction:column;min-width:0}.rt b{font-weight:700}.rt .mu{font-size:.84rem}
+.rm .pbar{width:72px;flex:none}.rm .pbar i{background:var(--accent)}.road li.late .pbar i{background:var(--danger)}
+.grp{display:flex;align-items:center;gap:var(--s2);font:700 .86rem/1.3 var(--sans);margin:var(--s3) 0 var(--s1);color:var(--text)}
+.grp:first-child{margin-top:var(--s1)}
+.dia{display:inline-block;flex:none;width:9px;height:9px;transform:rotate(45deg);background:var(--c,var(--accent));border-radius:1px}
+.mlist li{border-bottom:1px solid var(--line)}.mlist li:last-child{border-bottom:0}
+.mrow{display:flex;align-items:center;gap:var(--s3);width:100%;padding:var(--s2) 0;border:0;background:none;text-align:left;color:var(--text);min-height:52px}
+.mrow:hover .rt b{text-decoration:underline}
+.mst{display:flex;align-items:center;gap:var(--s2);width:100%;margin:0 0 var(--s1);padding:6px var(--s2);border:1px solid var(--line);border-radius:var(--r1);background:var(--raised);text-align:left;font-size:.84rem;color:var(--text)}
+.mst .dia{background:var(--c)}.mst.done{opacity:.6}.mst .mu{font-size:.78rem}
+.mo .mstm{display:flex;align-items:center;gap:4px;font-weight:700}.mo .mstm .dia{width:7px;height:7px;background:var(--c)}
+.mtr{display:flex;justify-content:space-between;gap:var(--s2);padding:6px 0;border-bottom:1px solid var(--line);font-size:.92rem}.mtr.dn span:first-child{text-decoration:line-through;color:var(--text-muted)}
+.inp{flex:1;height:44px;border:1px solid var(--line);border-radius:var(--r1);background:var(--surface);padding:0 var(--s3);font-size:16px}
+.attl{max-height:200px;overflow:auto;margin-bottom:var(--s3)}
+.rmap{padding:var(--s3) var(--s4) var(--s5);overflow-x:auto}
+.rmr{display:grid;grid-template-columns:180px minmax(520px,1fr);align-items:center;min-height:64px;border-bottom:1px solid var(--line)}
+.rmr:last-child{border-bottom:0}
+.rmh{min-height:36px}
+.rmn{display:flex;align-items:center;gap:var(--s2);text-align:left;color:var(--text);font-weight:700;overflow:hidden}.rmn span:nth-child(2){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rmt{position:relative;height:100%;min-height:56px}
+.rmh .rmt{min-height:30px}
+.ml{position:absolute;top:6px;font-size:.78rem;font-weight:700;color:var(--text-muted);padding-left:6px;white-space:nowrap;overflow:hidden}
+.mg{position:absolute;top:0;bottom:0;width:1px;background:var(--line)}
+.tl{position:absolute;top:0;bottom:0;width:2px;background:var(--danger);opacity:.5}
+.rb{position:absolute;top:50%;height:4px;margin-top:-2px;background:var(--c);opacity:.35;border-radius:2px}
+.dm{position:absolute;top:50%;transform:translate(-50%,-50%);border:0;background:none;padding:6px;display:flex;flex-direction:column;align-items:center}
+.dm .dia{width:13px;height:13px;background:var(--surface);border:2px solid var(--c)}
+.dm.done .dia{background:var(--c)}.dm.late .dia{border-color:var(--danger)}
+.dm .dl{position:absolute;top:26px;font-size:.72rem;line-height:1.2;max-width:120px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text)}
+.dm.lo .dl{top:auto;bottom:24px}
+.dm:hover .dl,.dm:focus-visible .dl{overflow:visible;z-index:2;background:var(--raised);padding:0 4px;border-radius:4px}
+.later{position:absolute;right:0;top:50%;transform:translateY(-50%);font-size:.78rem;font-weight:700;color:var(--text-muted)}
+.rml{display:flex;align-items:center;gap:var(--s2)}.rml .mst{flex:1;margin:var(--s1) 0}.rml.late .mst{border-color:var(--danger)}
 .mdoc{display:flex;align-items:center;gap:var(--s3);margin-top:var(--s1);padding:var(--s3);border:1px solid var(--line);border-radius:var(--r2);background:var(--raised);text-align:left;max-width:360px;width:100%}
 .mdoc:hover{border-color:var(--text)}.mdoc.off{opacity:.7}.mdoc svg{width:22px;height:22px}
 .mtask{display:flex;align-items:center;gap:var(--s2);margin-top:var(--s1);padding:var(--s2) var(--s3);background:var(--accent-soft);border-radius:var(--r2);font-size:.9rem}
@@ -538,6 +582,7 @@ dialog.full form{display:flex;flex-direction:column;height:100%;padding:0}
     <div class="f"><label for="e-proj">Project</label><select id="e-proj"></select></div>
     <div class="f"><label for="e-pri">Priority</label><select id="e-pri"><option value="0">Normal</option><option value="1">High</option><option value="2">Urgent</option></select></div>
   </div>
+  <div class="f" id="e-milew" hidden><label for="e-mile">Milestone</label><select id="e-mile"></select></div>
   <div class="f" id="e-whow" hidden><label for="e-who">Assigned to</label><select id="e-who"></select></div>
   <span class="lb">Checklist</span>
   <ul class="cl" id="e-steps"></ul>
@@ -559,7 +604,7 @@ dialog.full form{display:flex;flex-direction:column;height:100%;padding:0}
   <h2 id="pd-h">Project</h2>
   <div class="f"><label for="p-name">Name</label><input id="p-name" required autocomplete="off"></div>
   <div class="f"><span class="lb">Colour</span><div class="sw" id="p-col"></div></div>
-  <div class="r2">
+  <div class="r2" id="p-milew">
     <div class="f"><label for="p-mile">Next milestone</label><input id="p-mile" placeholder="Platform launch" autocomplete="off"></div>
     <div class="f"><label for="p-mdate">Milestone date</label><input id="p-mdate" type="date"></div>
   </div>
@@ -657,7 +702,7 @@ const DATES={en:{DN:['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],DF:['Sunday','Mo
 let LANG='en',DN=DATES.en.DN,DF=DATES.en.DF,MN=DATES.en.MN,MF=DATES.en.MF;
 /* L('English','Français'): the text in the app's language. t() translates the fixed words of the page. */
 const L=(en,fr)=>LANG==='fr'?fr:en;
-const FR={"New task": "Nouvelle tâche", "Views": "Vues", "Search tasks and notes": "Chercher tâches et notes", "Search tasks and notes (press /)": "Chercher tâches et notes (touche /)", "Search": "Chercher", "Reminders and settings": "Rappels et réglages", "Close": "Fermer", "What needs doing?": "Qu’y a-t-il à faire ?", "Add": "Ajouter", "Paste notes": "Coller des notes", "Task details": "Détails de la tâche", "Typing shortcuts": "Raccourcis de saisie", "project": "projet", "high, urgent": "haute, urgente", "fri": "vendredi", "a day or date": "un jour ou une date", "in 3d": "dans 3j", "next week": "semaine prochaine", "relative dates": "dates relatives", "time": "heure", "reminder": "rappel", "weekdays": "jours ouvrés", "every wed": "chaque mercredi", "repeats": "répétition", "waiting on someone": "en attente de quelqu’un", "Edit task": "Modifier la tâche", "Task": "Tâche", "Time": "Heure", "Project": "Projet", "Priority": "Priorité", "Normal": "Normale", "High": "Haute", "Urgent": "Urgente", "Checklist": "Étapes", "Add a step and press Enter": "Ajoutez une étape puis Entrée", "Add a checklist step": "Ajouter une étape", "Repeat, reminder, waiting and notes": "Répétition, rappel, attente et notes", "Remind me": "Me rappeler", "Default": "Par défaut", "At the time": "À l’heure", "15 min before": "15 min avant", "1 hour before": "1 heure avant", "Morning of the day": "Le matin même", "No reminder": "Pas de rappel", "Repeats": "Répétition", "Does not repeat": "Ne se répète pas", "Every day": "Tous les jours", "Weekdays": "Jours ouvrés", "Weekly": "Chaque semaine", "Every 2 weeks": "Toutes les 2 semaines", "Monthly": "Chaque mois", "On": "Les jours", "Day of month": "Jour du mois", "Waiting on (person or company)": "En attente de (personne ou entreprise)", "Leave empty if it’s on you": "Laissez vide si c’est à vous", "Delete": "Supprimer", "Cancel": "Annuler", "Save": "Enregistrer", "Name": "Nom", "Colour": "Couleur", "Next milestone": "Prochaine étape clé", "Platform launch": "Lancement de la plateforme", "Milestone date": "Date de l’étape clé", "Contract stage": "Étape du contrat", "Archive (hide from lists)": "Archiver (masquer des listes)", "Delete project": "Supprimer le projet", "Save project": "Enregistrer le projet", "Turn notes into tasks": "Transformer des notes en tâches", "Paste meeting notes, a WhatsApp message or a messy list. Claude splits it into tasks with projects, dates and follow-ups, and you tick the ones to keep.": "Collez des notes de réunion, un message WhatsApp ou une liste en vrac. Claude en fait des tâches avec projets, dates et relances, et vous cochez celles à garder.", "Sort into tasks": "Trier en tâches", "Add ticked tasks": "Ajouter les tâches cochées", "Done": "Terminé", "Kind of note": "Type de note", "Idea": "Idée", "Pin note": "Épingler la note", "Title": "Titre", "Start writing, or tap Dictate and speak.": "Écrivez, ou touchez Dicter et parlez.", "Dictate": "Dicter", "Linked project": "Projet lié", "More for this note": "Plus pour cette note", "AI": "IA", "AI help for this note": "Aide de l’IA pour cette note", "Settings": "Réglages", "Tasks with a time remind me": "Rappel des tâches avec une heure", "Never": "Jamais", "“Morning” reminders at": "Rappels « matin » à", "Daily briefing at": "Point du jour à", "Sound": "Son", "Chime on reminders": "Carillon pour les rappels", "Silent": "Silencieux", "Language": "Langue", "Dictation language": "Langue de dictée", "Same as the app": "Comme l’application", "Notifications on this device": "Notifications sur cet appareil", "Checking…": "Vérification…", "AI assistant": "Assistant IA", "Account and backup": "Compte et sauvegarde", "Download a backup": "Télécharger une sauvegarde", "Import a backup": "Importer une sauvegarde", "Sign out": "Se déconnecter", "Keyboard": "Clavier", "Today’s journal": "Journal du jour", "Today; 2 Week, 3 Month, 4 Projects, 5 Waiting, 6 Review, 7 Notes": "Aujourd’hui ; 2 Semaine, 3 Mois, 4 Projets, 5 En attente, 6 Revue, 7 Notes", "Save settings": "Enregistrer", "Choices": "Choix", "Undo": "Annuler", "Today": "Aujourd’hui", "Calendar": "Calendrier", "Projects": "Projets", "Waiting": "En attente", "Not started": "Pas commencé", "Drafting": "Rédaction", "Review": "Relecture", "Out for signing": "En signature", "Signed": "Signé", "Note": "Note", "Journal": "Journal", "Use": "Utiliser","Team": "Équipe", "Assigned to": "Assignée à", "Shared with the team": "Partagé avec l’équipe"};
+const FR={"New task": "Nouvelle tâche", "Views": "Vues", "Search tasks and notes": "Chercher tâches et notes", "Search tasks and notes (press /)": "Chercher tâches et notes (touche /)", "Search": "Chercher", "Reminders and settings": "Rappels et réglages", "Close": "Fermer", "What needs doing?": "Qu’y a-t-il à faire ?", "Add": "Ajouter", "Paste notes": "Coller des notes", "Task details": "Détails de la tâche", "Typing shortcuts": "Raccourcis de saisie", "project": "projet", "high, urgent": "haute, urgente", "fri": "vendredi", "a day or date": "un jour ou une date", "in 3d": "dans 3j", "next week": "semaine prochaine", "relative dates": "dates relatives", "time": "heure", "reminder": "rappel", "weekdays": "jours ouvrés", "every wed": "chaque mercredi", "repeats": "répétition", "waiting on someone": "en attente de quelqu’un", "Edit task": "Modifier la tâche", "Task": "Tâche", "Time": "Heure", "Project": "Projet", "Priority": "Priorité", "Normal": "Normale", "High": "Haute", "Urgent": "Urgente", "Checklist": "Étapes", "Add a step and press Enter": "Ajoutez une étape puis Entrée", "Add a checklist step": "Ajouter une étape", "Repeat, reminder, waiting and notes": "Répétition, rappel, attente et notes", "Remind me": "Me rappeler", "Default": "Par défaut", "At the time": "À l’heure", "15 min before": "15 min avant", "1 hour before": "1 heure avant", "Morning of the day": "Le matin même", "No reminder": "Pas de rappel", "Repeats": "Répétition", "Does not repeat": "Ne se répète pas", "Every day": "Tous les jours", "Weekdays": "Jours ouvrés", "Weekly": "Chaque semaine", "Every 2 weeks": "Toutes les 2 semaines", "Monthly": "Chaque mois", "On": "Les jours", "Day of month": "Jour du mois", "Waiting on (person or company)": "En attente de (personne ou entreprise)", "Leave empty if it’s on you": "Laissez vide si c’est à vous", "Delete": "Supprimer", "Cancel": "Annuler", "Save": "Enregistrer", "Name": "Nom", "Colour": "Couleur", "Next milestone": "Prochaine étape clé", "Platform launch": "Lancement de la plateforme", "Milestone date": "Date de l’étape clé", "Contract stage": "Étape du contrat", "Archive (hide from lists)": "Archiver (masquer des listes)", "Delete project": "Supprimer le projet", "Save project": "Enregistrer le projet", "Turn notes into tasks": "Transformer des notes en tâches", "Paste meeting notes, a WhatsApp message or a messy list. Claude splits it into tasks with projects, dates and follow-ups, and you tick the ones to keep.": "Collez des notes de réunion, un message WhatsApp ou une liste en vrac. Claude en fait des tâches avec projets, dates et relances, et vous cochez celles à garder.", "Sort into tasks": "Trier en tâches", "Add ticked tasks": "Ajouter les tâches cochées", "Done": "Terminé", "Kind of note": "Type de note", "Idea": "Idée", "Pin note": "Épingler la note", "Title": "Titre", "Start writing, or tap Dictate and speak.": "Écrivez, ou touchez Dicter et parlez.", "Dictate": "Dicter", "Linked project": "Projet lié", "More for this note": "Plus pour cette note", "AI": "IA", "AI help for this note": "Aide de l’IA pour cette note", "Settings": "Réglages", "Tasks with a time remind me": "Rappel des tâches avec une heure", "Never": "Jamais", "“Morning” reminders at": "Rappels « matin » à", "Daily briefing at": "Point du jour à", "Sound": "Son", "Chime on reminders": "Carillon pour les rappels", "Silent": "Silencieux", "Language": "Langue", "Dictation language": "Langue de dictée", "Same as the app": "Comme l’application", "Notifications on this device": "Notifications sur cet appareil", "Checking…": "Vérification…", "AI assistant": "Assistant IA", "Account and backup": "Compte et sauvegarde", "Download a backup": "Télécharger une sauvegarde", "Import a backup": "Importer une sauvegarde", "Sign out": "Se déconnecter", "Keyboard": "Clavier", "Today’s journal": "Journal du jour", "Today; 2 Week, 3 Month, 4 Projects, 5 Waiting, 6 Review, 7 Notes": "Aujourd’hui ; 2 Semaine, 3 Mois, 4 Projets, 5 En attente, 6 Revue, 7 Notes", "Save settings": "Enregistrer", "Choices": "Choix", "Undo": "Annuler", "Today": "Aujourd’hui", "Calendar": "Calendrier", "Projects": "Projets", "Waiting": "En attente", "Not started": "Pas commencé", "Drafting": "Rédaction", "Review": "Relecture", "Out for signing": "En signature", "Signed": "Signé", "Note": "Note", "Journal": "Journal", "Use": "Utiliser","Team": "Équipe", "Assigned to": "Assignée à", "Shared with the team": "Partagé avec l’équipe","Milestone": "Étape clé"};
 const tr=s=>LANG==='fr'&&FR[s]||s;
 const plural=(n,one,many)=>(LANG==='fr'?n<=1:n===1)?one:many;
 const fmt=s=>{const d=pd(s);return `${DN[d.getDay()]} ${d.getDate()} ${MN[d.getMonth()]}`};
@@ -831,7 +876,7 @@ const restore=prev=>()=>save('tasks',prev);
 
 /* ---------- task helpers ---------- */
 const everyT=()=>[...T.values()];
-const mine=t=>!t.team||t.who===meId()||(!t.who&&t.by===meId());
+const mine=t=>!t.team||t.who===meId()||(!t.who&&t.by===meId())||(Array.isArray(t.att)&&t.att.includes(meId()));
 const all=()=>everyT().filter(mine);
 const open=()=>all().filter(t=>t.status==='open');
 const sorter=(a,b)=>(a.due||'9999').localeCompare(b.due||'9999')||(a.time||'99').localeCompare(b.time||'99')||(b.pri||0)-(a.pri||0)||(a.created||0)-(b.created||0);
@@ -878,7 +923,7 @@ const kindName=k=>tr((KIND[k]||KIND.note)[0]);
 function row(t,o={}){
   const p=P.get(t.proj),td=today(),late=t.status==='open'&&t.due&&t.due<td&&!o.ghost,m=[];
   if(t.meet)m.push(`<span class="m">${icon('meet')}${L('Meeting','Réunion')}</span>`);
-  if(t.time)m.push(`<span class="m tm">${icon('clock')}${esc(t.time)}</span>`);
+  if(t.time)m.push(`<span class="m tm">${icon('clock')}${esc(t.meet&&t.dur?timeRange(t):t.time)}</span>`);
   if(o.date&&t.due&&!late)m.push(`<span class="m">${icon('day')}${esc(rel(o.ghost||t.due))}</span>`);
   if(late){const n=diff(td,t.due);m.push(`<span class="m late">${icon('flag')}${L(`${n} day${n>1?'s':''} late`,`${n} j de retard`)}</span>`)}
   if(p&&!o.noProj)m.push(`<span class="m"><span class="sq" style="--c:${col(p.color)}"></span>${esc(p.name)}</span>`);
@@ -950,16 +995,16 @@ function vWeek(){
   const label=s.getMonth()===e.getMonth()?`${s.getDate()}–${e.getDate()} ${MN[e.getMonth()]}`:`${s.getDate()} ${MN[s.getMonth()]} – ${e.getDate()} ${MN[e.getMonth()]}`;
   const items=d=>({ts:o.filter(t=>t.due===d).sort(sorter),dn:all().filter(t=>t.status==='done'&&t.doneOn===d),gh:o.filter(t=>t.rec&&t.due<d&&occ(t,d,d).length)});
   const lis=(x,d)=>x.ts.map(t=>row(t,{noStar:1})).join('')+x.gh.map(t=>row(t,{ghost:d})).join('')+x.dn.map(t=>row(t,{noStar:1})).join('');
-  const nd=o.filter(t=>!t.due).sort(sorter);
+  const nd=o.filter(t=>!t.due).sort(sorter),msw=milesOn(start,end),mOn=d=>msw.filter(x=>x.m.date===d).map(mstHTML).join('');
   const noDate=`<section class="sec" style="margin-top:var(--s5)"><div class="card dz" data-drop=""><details ${narrow()?'':'open'}><summary>${L('No date yet','Sans date')} (${nd.length})</summary>${list(nd,{noStar:1},L('Every open task has a date.','Chaque tâche ouverte a une date.'))}</details></div></section>`;
   if(narrow()){
     const sel=selDay&&selDay>=start&&selDay<=end?selDay:(td>=start&&td<=end?td:start);
     let strip='';for(let i=0;i<7;i++){const d=add(start,i),n=items(d).ts.length;strip+=`<button type="button" data-act="wkDay" data-d="${d}" data-drop="${d}" aria-pressed="${d===sel}" class="${d===td?'td':''}" aria-label="${esc(fmt(d))}, ${n} ${L('to do','à faire')}">${DN[dow(d)]}<b>${pd(d).getDate()}</b><i class="${n?'':'no'}"></i></button>`}
     const x=items(sel),dd=pd(sel);
-    return calHead('week',label)+`<div class="strip">${strip}</div><section class="sec"><div class="sh"><h2>${DF[dow(sel)]} ${dd.getDate()} ${MF[dd.getMonth()]}</h2><button class="lnk" data-act="prefill" data-pre=" ${pad(dd.getDate())}/${pad(dd.getMonth()+1)}">${icon('plus')}${L('Add','Ajouter')}</button></div><div class="card dz" data-drop="${sel}">${x.ts.length+x.gh.length+x.dn.length?`<ul class="l">${lis(x,sel)}</ul>`:`<p class="em">${L('Nothing planned.','Rien de prévu.')}</p>`}</div></section>${noDate}`;
+    return calHead('week',label)+`<div class="strip">${strip}</div><section class="sec"><div class="sh"><h2>${DF[dow(sel)]} ${dd.getDate()} ${MF[dd.getMonth()]}</h2><button class="lnk" data-act="prefill" data-pre=" ${pad(dd.getDate())}/${pad(dd.getMonth()+1)}">${icon('plus')}${L('Add','Ajouter')}</button></div><div class="card dz" data-drop="${sel}">${mOn(sel)}${x.ts.length+x.gh.length+x.dn.length?`<ul class="l">${lis(x,sel)}</ul>`:`<p class="em">${L('Nothing planned.','Rien de prévu.')}</p>`}</div></section>${noDate}`;
   }
   let cols='';for(let i=0;i<7;i++){const d=add(start,i),x=items(d);
-    cols+=`<div class="day dz ${d<td?'ov':''}" data-drop="${d}"><div class="dh"><b>${DN[dow(d)]} ${d===td?ring(pd(d).getDate()):pd(d).getDate()}</b><span class="num">${x.ts.length||''}</span></div><ul class="l">${lis(x,d)}</ul><button class="lnk" data-act="prefill" data-pre=" ${pad(pd(d).getDate())}/${pad(pd(d).getMonth()+1)}" aria-label="${L('Add a task on','Ajouter une tâche le')} ${esc(fmt(d))}">${icon('plus')}${L('Add','Ajouter')}</button></div>`}
+    cols+=`<div class="day dz ${d<td?'ov':''}" data-drop="${d}"><div class="dh"><b>${DN[dow(d)]} ${d===td?ring(pd(d).getDate()):pd(d).getDate()}</b><span class="num">${x.ts.length||''}</span></div>${mOn(d)}<ul class="l">${lis(x,d)}</ul><button class="lnk" data-act="prefill" data-pre=" ${pad(pd(d).getDate())}/${pad(pd(d).getMonth()+1)}" aria-label="${L('Add a task on','Ajouter une tâche le')} ${esc(fmt(d))}">${icon('plus')}${L('Add','Ajouter')}</button></div>`}
   return calHead('week',label)+`<div class="wk">${cols}</div>${noDate}`;
 }
 function vMonth(){
@@ -969,13 +1014,14 @@ function vMonth(){
   const byDay={};const put=(d,t,g)=>{(byDay[d]=byDay[d]||[]).push({t,g})};
   const ge=add(gs,41);
   o.forEach(t=>{if(t.due&&t.due>=gs&&t.due<=ge)put(t.due,t,0);occ(t,gs,ge).forEach(d=>put(d,t,1))});
+  const msm=milesOn(gs,ge);
   let cells=DN.slice(1).concat(DN[0]).map(d=>`<div class="wd">${d}</div>`).join('');
   for(let i=0;i<42;i++){const d=add(gs,i),it=(byDay[d]||[]).sort((a,c)=>a.g-c.g||sorter(a.t,c.t));
-    cells+=`<div class="${d<first||d>last?'x':''} ${d===selDay?'sel':''}" data-act="day" data-d="${d}" data-drop="${d}" role="button" tabindex="0" aria-label="${esc(fmt(d))}, ${it.length} ${L('tasks','tâches')}"><span class="n">${d===td?ring(pd(d).getDate()):pd(d).getDate()}</span>${it.slice(0,3).map(x=>{const p=P.get(x.t.proj);return `<p class="${x.g?'g':''}">${p?`<span class="sq" style="--c:${col(p.color)}"></span>`:''}${esc(x.t.title)}</p>`}).join('')}${it.length>3?`<p>${L(`${it.length-3} more`,`${it.length-3} de plus`)}</p>`:''}${it.length?`<span class="dots">${'<i></i>'.repeat(Math.min(it.length,4))}</span>`:''}</div>`}
+    cells+=`<div class="${d<first||d>last?'x':''} ${d===selDay?'sel':''}" data-act="day" data-d="${d}" data-drop="${d}" role="button" tabindex="0" aria-label="${esc(fmt(d))}, ${it.length} ${L('tasks','tâches')}"><span class="n">${d===td?ring(pd(d).getDate()):pd(d).getDate()}</span>${msm.filter(x=>x.m.date===d).map(x=>`<p class="mstm" style="--c:${col(x.p.color)}"><span class="dia"></span>${esc(x.m.title)}</p>`).join('')}${it.slice(0,3).map(x=>{const p=P.get(x.t.proj);return `<p class="${x.g?'g':''}">${p?`<span class="sq" style="--c:${col(p.color)}"></span>`:''}${esc(x.t.title)}</p>`}).join('')}${it.length>3?`<p>${L(`${it.length-3} more`,`${it.length-3} de plus`)}</p>`:''}${it.length?`<span class="dots">${'<i></i>'.repeat(Math.min(it.length,4))}</span>`:''}</div>`}
   const sd=selDay||((td>=first&&td<=last)?td:first);
   const items=(byDay[sd]||[]).sort((a,c)=>a.g-c.g||sorter(a.t,c.t));
   return calHead('month',`${MN[m]} ${y}`)+`<div class="mo">${cells}</div>
-  <section class="sec" style="margin-top:var(--s5)"><div class="sh"><h2>${esc(fmt(sd))}</h2><button class="lnk" data-act="prefill" data-pre=" ${pad(pd(sd).getDate())}/${pad(pd(sd).getMonth()+1)}">${icon('plus')}${L('Add','Ajouter')}</button></div><div class="card">
+  <section class="sec" style="margin-top:var(--s5)"><div class="sh"><h2>${esc(fmt(sd))}</h2><button class="lnk" data-act="prefill" data-pre=" ${pad(pd(sd).getDate())}/${pad(pd(sd).getMonth()+1)}">${icon('plus')}${L('Add','Ajouter')}</button></div><div class="card">${msm.filter(x=>x.m.date===sd).map(mstHTML).join('')}
   ${items.length?`<ul class="l">${items.map(x=>x.g?row(x.t,{ghost:sd}):row(x.t,{})).join('')}</ul>`:`<p class="em">${L('Nothing on this day.','Rien ce jour-là.')}</p>`}</div></section>`;
 }
 function projStats(p){const ts=everyT().filter(t=>t.proj===p.id),o=ts.filter(t=>t.status==='open').sort(sorter),d=ts.filter(t=>t.status==='done').length;
@@ -990,7 +1036,9 @@ function vProjects(){
   const ar=[...P.values()].filter(p=>p.arch).sort((a,b)=>a.name.localeCompare(b.name));
   const ct=ps.filter(p=>p.stage).sort((a,b)=>a.name.localeCompare(b.name));
   const loose=open().filter(t=>!t.proj||!P.get(t.proj));
-  return `<div class="vh"><span class="mu grow">${L(`${ps.length} active project${ps.length===1?'':'s'}`,`${ps.length} projet${ps.length>1?'s':''} actif${ps.length>1?'s':''}`)}</span><button class="btn sm" data-act="newProj">${icon('plus')} ${L('New project','Nouveau projet')}</button></div>
+  const seg=`<div class="seg" role="group" aria-label="${L('Show projects as','Afficher les projets en')}"><button type="button" data-act="projMode" data-m="list" aria-pressed="${projMode!=='road'}">${L('List','Liste')}</button><button type="button" data-act="projMode" data-m="road" aria-pressed="${projMode==='road'}">${L('Roadmap','Feuille de route')}</button></div>`;
+  if(projMode==='road')return `<div class="vh">${seg}<span class="grow"></span><button class="btn sm" data-act="newProj">${icon('plus')} ${L('New project','Nouveau projet')}</button></div>${roadView(ps)}`;
+  return `<div class="vh">${seg}<span class="mu grow" style="margin-left:var(--s3)">${L(`${ps.length} active project${ps.length===1?'':'s'}`,`${ps.length} projet${ps.length>1?'s':''} actif${ps.length>1?'s':''}`)}</span><button class="btn sm" data-act="newProj">${icon('plus')} ${L('New project','Nouveau projet')}</button></div>
   ${ps.length?`<ul class="plv">${ps.map(prow).join('')}</ul>`:`<p class="em">${L('No projects yet. Type a task with #ProjectName and the project appears here.','Pas encore de projet. Tapez une tâche avec #NomDuProjet et le projet apparaît ici.')}</p>`}
   ${ct.length?`<section class="sec" style="margin-top:var(--s6)"><div class="sh"><h2>${L('Contracts','Contrats')}</h2></div><div class="card">${ct.map(p=>{const i=STAGES.findIndex(s=>s[0]===p.stage);return `<div class="crow"><button class="lnk" data-act="proj" data-pid="${esc(p.id)}"><span class="dot" style="--c:${col(p.color)}"></span>${esc(p.name)}</button><div><span>${esc(stageName(i))}</span>${stepper(p)}</div></div>`}).join('')}</div></section>`:''}
   ${loose.length?`<section class="sec" style="margin-top:var(--s6)"><div class="sh"><h2>${L('No project','Sans projet')}</h2><span class="mu num">${loose.length}</span></div><div class="card">${list(loose.sort(sorter),{date:1,noStar:1})}</div></section>`:''}
@@ -1002,15 +1050,17 @@ function vProject(p){
   const md=p.mdate?diff(p.mdate,today()):null;
   return `<div class="vh"><button class="btn sm ghost" data-act="back">${icon('left')} ${L('Projects','Projets')}</button><span class="grow"></span><button class="btn sm" data-act="editProj" data-pid="${esc(p.id)}">${icon('edit')} ${L('Edit','Modifier')}</button></div>
   <div class="phead" style="--c:${col(p.color)}"><h2><span class="dot"></span>${esc(p.name)}</h2>${p.team&&inTeam()?`<p class="mu" style="margin:var(--s1) 0 0">${L('Shared with ','Partagé avec ')}${esc(TM.team.name)}</p>`:''}
-   ${p.mile?`<p class="mu" style="margin:var(--s2) 0 0">${L('Milestone:','Étape clé :')} <b style="color:var(--text)">${esc(p.mile)}</b>${p.mdate?`, ${esc(fmt(p.mdate))} (${md<0?`<span class="late">${L(`${-md} days past`,`dépassée de ${-md} jours`)}</span>`:L('in '+md+' days','dans '+md+' jours')})`:''}</p>`:''}
+   ${(()=>{const nx=sortMiles(milesOf(p)).find(m=>!m.done);return nx?`<p class="mu" style="margin:var(--s2) 0 0">${L('Next milestone:','Prochaine étape clé :')} <b style="color:var(--text)">${esc(nx.title)}</b>${nx.date?`, ${esc(fmt(nx.date))} (${diff(nx.date,today())<0?`<span class="late">${L(`${-diff(nx.date,today())} days late`,`${-diff(nx.date,today())} j de retard`)}</span>`:L('in '+diff(nx.date,today())+' days','dans '+diff(nx.date,today())+' jours')})`:''}</p>`:''})()}
    ${si>=0?`<div class="row"><span class="mu">${L('Contract:','Contrat :')} ${esc(stageName(si))}</span>${stepper(p)}</div>`:''}
    <div class="row"><span class="mu num">${s.d} ${L('of','sur')} ${s.d+s.o.length} ${L('done','faites')}</span><div class="bar"><i style="width:${s.pct}%;background:var(--c)"></i></div></div>
    ${p.notes?`<p style="white-space:pre-wrap;margin:var(--s3) 0 0">${esc(p.notes)}</p>`:''}
    <div class="row"><button class="btn sm p" data-act="prefill" data-pre=" ${esc(tag)}">${icon('plus')} ${L('Add a task','Ajouter une tâche')}</button><button class="btn sm" data-act="newNote" data-k="note" data-pid="${esc(p.id)}">${icon('notes')} ${L('Add a note','Ajouter une note')}</button>${p.team?`<button class="btn sm" data-act="projChat" data-pid="${esc(p.id)}">${icon('team')} ${L('Project channel','Canal du projet')}</button>`:''}<button class="btn sm ai-only" data-act="coach" data-pid="${esc(p.id)}">${icon('spark')} ${L('AI project manager','Chef de projet IA')}</button></div></div>
   <div class="g2"><div>
-   <section class="sec"><div class="sh"><h2>${L('Open','Ouvertes')}</h2><span class="mu num">${o.filter(t=>!t.wait).length}</span></div><div class="card">${list(o.filter(t=>!t.wait),{date:1,noProj:1},L('No next action. Add one so this project keeps moving.','Pas de prochaine action. Ajoutez-en une pour que le projet avance.'))}</div></section>
+   ${roadHTML(p)}
+   <section class="sec"><div class="sh"><h2>${L('Open','Ouvertes')}</h2><span class="mu num">${o.filter(t=>!t.wait&&!(t.meet&&t.rec)).length}</span></div>${openGroups(p,o.filter(t=>!t.wait&&!(t.meet&&t.rec)))}</section>
    ${dn.length?`<section class="sec"><div class="card"><details><summary>${L('Done','Faites')} (${dn.length})</summary>${list(dn.slice(0,40),{noProj:1,noStar:1})}</details></div></section>`:''}
   </div><div>
+   ${meetHTML(p)}
    <section class="sec"><div class="sh"><h2>${L('Waiting on','En attente de')}</h2></div><div class="card">${list(o.filter(t=>t.wait),{date:1,noProj:1,noStar:1},L('Nothing pending from others.','Rien en attente des autres.'))}</div></section>
    ${ns.length?`<section class="sec"><div class="sh"><h2>Notes</h2><span class="mu num">${ns.length}</span></div><div class="ngrid" style="grid-template-columns:minmax(0,1fr)">${ns.slice(0,6).map(ncard).join('')}</div></section>`:''}
    ${rv.length?`<div class="banner"><p>${rv.length} ${L('to sort','à trier')}</p><a class="lnk" href="#review">${L('Sort in Review','Trier dans la revue')}</a></div>`:''}
@@ -1270,10 +1320,12 @@ function openEd(id){const t=T.get(id);if(!t)return;editId=id;
   dowBox.querySelectorAll('input').forEach(c=>c.checked=!!(t.rec&&t.rec.dow||[]).includes(+c.value));
   $('#e-dom').value=t.rec&&t.rec.dom||'';$('#e-wait').value=t.wait||'';$('#e-notes').value=t.notes||'';
   edSteps=(t.steps||[]).map(s=>({...s}));stepsUI();$('#e-step-new').value='';
-  $('#e-more').open=!!(t.rec||t.wait||t.notes||t.rem);recUI();whoUI(t.who||'');$('#ed').showModal()}
+  $('#e-more').open=!!(t.rec||t.wait||t.notes||t.rem);recUI();whoUI(t.who||'');mileUI(t.mile||'');$('#ed').showModal()}
+function mileUI(sel){const p=P.get($('#e-proj').value),ms=sortMiles(milesOf(p)).filter(m=>!m.done||m.id===sel);$('#e-milew').hidden=!ms.length;
+  if(ms.length)$('#e-mile').innerHTML=`<option value="">${L('No milestone','Aucune étape')}</option>`+ms.map(m=>`<option value="${esc(m.id)}" ${m.id===sel?'selected':''}>${esc(m.title)}${m.date?' · '+esc(fmt(m.date)):''}</option>`).join('')}
 function whoUI(sel){const pj=P.get($('#e-proj').value),t=T.get(editId),on=inTeam()&&!!((pj&&pj.team)||(t&&t.team&&!$('#e-proj').value));$('#e-whow').hidden=!on;
   if(on)$('#e-who').innerHTML=whoOpts(sel!=null?sel:($('#e-who').value||meId()))}
-$('#e-proj').addEventListener('change',()=>whoUI(null));
+$('#e-proj').addEventListener('change',()=>{whoUI(null);mileUI('')});
 $('#edf').addEventListener('submit',e=>{e.preventDefault();const t=T.get(editId);if(!t)return;const prev={...t};
   const nv=$('#e-step-new').value.trim();if(nv)edSteps.push({t:nv,d:false});
   const r=$('#e-rec').value;let rec=null;
@@ -1283,6 +1335,7 @@ $('#edf').addEventListener('submit',e=>{e.preventDefault();const t=T.get(editId)
   const w=$('#e-wait').value.trim();
   const n={...t,title:$('#e-title').value.trim()||t.title,proj:$('#e-proj').value,pri:+$('#e-pri').value,due,time:$('#e-time').value,rem:$('#e-rem').value,rec,wait:w,waitSince:w?(t.wait?t.waitSince||today():today()):'',notes:$('#e-notes').value,steps:edSteps.filter(s=>s.t.trim()).map(s=>({t:s.t.trim(),d:!!s.d})),status:t.status==='review'?'open':t.status};
   if(n.due!==t.due||n.time!==t.time||n.rem!==t.rem){n.snooze=null;n.setAt=Date.now()}
+  n.mile=$('#e-milew').hidden?'':$('#e-mile').value;
   if(!$('#e-whow').hidden){const w=$('#e-who').value;if(w!==(t.who||'')){n.who=w;n.whoBy=meId();n.whoAt=Date.now()}if(!(P.get(n.proj)||{}).team&&n.proj)n.team=false}else if(t.team&&n.proj&&!(P.get(n.proj)||{}).team)n.team=false;
   save('tasks',n);$('#ed').close();toast(L('Saved','Enregistrée'),restore(prev))});
 $('#e-x').addEventListener('click',()=>$('#ed').close());
@@ -1375,11 +1428,11 @@ function openPd(id,teamNew){editPid=id;const p=id?P.get(id):{name:'',color:nextC
   $('#p-teamw').hidden=!inTeam();$('#p-team').checked=!!p.team;$('#p-team').disabled=!!(id&&p.team);if(inTeam())$('#p-teaml').textContent=L('Shared with ','Partagé avec ')+TM.team.name;
   $('#pd-h').textContent=id?L('Edit project','Modifier le projet'):L('New project','Nouveau projet');$('#p-name').value=p.name||'';
   const r=[...document.querySelectorAll('#p-col input')];r.forEach(x=>x.checked=x.value===p.color);if(!r.some(x=>x.checked))r[0].checked=true;
-  $('#p-mile').value=p.mile||'';$('#p-mdate').value=p.mdate||'';$('#p-stage').value=p.stage||'';$('#p-notes').value=p.notes||'';$('#p-arch').checked=!!p.arch;$('#p-del').hidden=!id;$('#p-del').dataset.arm='';$('#p-del').textContent=L('Delete','Supprimer');$('#pd').showModal()}
+  $('#p-milew').hidden=Array.isArray(p.miles)&&p.miles.length>0;$('#p-mile').value=p.mile||'';$('#p-mdate').value=p.mdate||'';$('#p-stage').value=p.stage||'';$('#p-notes').value=p.notes||'';$('#p-arch').checked=!!p.arch;$('#p-del').hidden=!id;$('#p-del').dataset.arm='';$('#p-del').textContent=L('Delete','Supprimer');$('#pd').showModal()}
 $('#pdf').addEventListener('submit',e=>{e.preventDefault();const base=editPid?P.get(editPid):{id:uid(),created:Date.now()};
   const share=inTeam()&&$('#p-team').checked&&!base.team;
   if(share&&editPid)everyT().filter(t=>t.proj===base.id&&!t.team).forEach(t=>save('tasks',{...t,team:true,by:meId(),who:meId()}));
-  save('projects',{...base,...(share?{team:true}:{}),name:$('#p-name').value.trim()||L('Untitled','Sans titre'),color:(document.querySelector('#p-col input:checked')||{}).value||COLORS[0],mile:$('#p-mile').value.trim(),mdate:$('#p-mdate').value,stage:$('#p-stage').value,notes:$('#p-notes').value,arch:$('#p-arch').checked});$('#pd').close()});
+  save('projects',{...base,...(share?{team:true}:{}),name:$('#p-name').value.trim()||L('Untitled','Sans titre'),color:(document.querySelector('#p-col input:checked')||{}).value||COLORS[0],...($('#p-milew').hidden?{}:{mile:$('#p-mile').value.trim(),mdate:$('#p-mdate').value,miles:$('#p-mile').value.trim()?[{...(milesOf(base)[0]||{id:uid(),desc:'',done:false}),title:$('#p-mile').value.trim(),date:$('#p-mdate').value}]:[]}),stage:$('#p-stage').value,notes:$('#p-notes').value,arch:$('#p-arch').checked});$('#pd').close()});
 $('#p-x').addEventListener('click',()=>$('#pd').close());
 $('#p-del').addEventListener('click',()=>{const p=P.get(editPid);if(!p)return;const n=all().filter(t=>t.proj===p.id).length;
   if(n&&$('#p-del').dataset.arm!==p.id){$('#p-del').dataset.arm=p.id;$('#p-del').textContent=L(`Delete? ${n} tasks keep, unassigned`,`Supprimer ? ${n} tâches restent, sans projet`);return}
@@ -1428,10 +1481,11 @@ function aiUI(){const p=$('#s-ai');if(!p)return;p.textContent=aiOn?L('On. Notes 
 const aiMeta=x=>[x.who?'→ '+x.who:'',x.meet?L('Meeting','Réunion'):'',x.proj||x.project||'',x.pri==2?L('Urgent','Urgente'):x.pri==1?L('High','Haute'):'',x.due?rel(x.due):'',x.time||'',x.rec?recLabel(x.rec):'',x.wait?L('Waiting on ','En attente de ')+x.wait:''].filter(Boolean).map(esc).join(', ')||L('No date','Sans date');
 const picks=(ts,id)=>ts.length?`<ul class="l picks" id="${id}">${ts.map((x,i)=>`<li><input type="checkbox" checked id="${id}-${i}" aria-label="${L('Keep','Garder')}"><label for="${id}-${i}"><b>${esc(x.title)}</b><br><span class="mu">${aiMeta(x)}</span></label></li>`).join('')}</ul>`:`<p class="em">${L('No actions found in this note.','Aucune action trouvée dans cette note.')}</p>`;
 function projContext(p){const ts=everyT().filter(t=>t.proj===p.id),td=today();
-  const line=t=>`- [${t.status==='done'?'done'+(t.doneOn?' '+t.doneOn:''):t.due&&t.due<td?'LATE, was due '+t.due:t.due?'due '+t.due+(t.time?' '+t.time:''):'no date'}${t.meet?', meeting':''}] ${t.title}${t.wait?` (waiting on ${t.wait}${t.waitSince?' since '+t.waitSince:''})`:''}${t.steps&&t.steps.length?` (${t.steps.filter(s=>s.d).length}/${t.steps.length} steps done)`:''}${t.notes?' | '+t.notes.slice(0,200).replace(/\n/g,' '):''}`;
+  const line=t=>`- [${t.status==='done'?'done'+(t.doneOn?' '+t.doneOn:''):t.due&&t.due<td?'LATE, was due '+t.due:t.due?'due '+t.due+(t.time?' '+t.time:''):'no date'}${t.meet?', meeting':''}${t.rec?', repeats '+t.rec.t:''}${t.mile?', milestone: '+((milesOf(p).find(m=>m.id===t.mile)||{}).title||''):''}] ${t.title}${t.wait?` (waiting on ${t.wait}${t.waitSince?' since '+t.waitSince:''})`:''}${t.steps&&t.steps.length?` (${t.steps.filter(s=>s.d).length}/${t.steps.length} steps done)`:''}${t.notes?' | '+t.notes.slice(0,200).replace(/\n/g,' '):''}`;
   const op=ts.filter(t=>t.status==='open').sort(sorter),dn=ts.filter(t=>t.status==='done').sort((a,b)=>(b.doneAt||0)-(a.doneAt||0)).slice(0,15);
   const ns=[...N.values()].filter(n=>n.proj===p.id).sort((a,b)=>(b.upd||0)-(a.upd||0)).slice(0,8).map(n=>`### ${noteTitle(n)}\n${(n.body||'').slice(0,1200)}`);
-  return `Name: ${p.name}\nNext milestone: ${p.mile||'none set'}${p.mdate?' on '+p.mdate:''}\nContract stage: ${p.stage?STAGES.find(x=>x[0]===p.stage)[1]:'not a contract'}\nAbout: ${p.notes||'-'}\n\nOpen tasks (${op.length}):\n${op.slice(0,60).map(line).join('\n')||'none'}\n\nRecently done:\n${dn.map(line).join('\n')||'none'}\n\nNotes:\n${ns.join('\n\n')||'none'}`}
+  const msl=sortMiles(milesOf(p)).map(m=>`${m.title}${m.date?' ('+m.date+')':''}${m.done?' [reached]':''}`).join('; ');
+  return `Name: ${p.name}\nMilestones: ${msl||'none set'}\nContract stage: ${p.stage?STAGES.find(x=>x[0]===p.stage)[1]:'not a contract'}\nAbout: ${p.notes||'-'}\n\nOpen tasks (${op.length}):\n${op.slice(0,60).map(line).join('\n')||'none'}\n\nRecently done:\n${dn.map(line).join('\n')||'none'}\n\nNotes:\n${ns.join('\n\n')||'none'}`}
 async function projectAI(pid){const p=P.get(pid);if(!p)return;
   aiOpen(L('AI project manager','Chef de projet IA')+' · '+p.name,L('A progress check and the next steps, meetings included. Tick what to add.','Un point d’avancement et les prochaines étapes, réunions comprises. Cochez ce qu’il faut ajouter.'));
   const st=aiState={kind:'coach',pid};
@@ -1451,6 +1505,7 @@ function aiShow(){const{kind,r}=aiState,b=$('#ai-body'),ok=$('#ai-ok');ok.hidden
   if(kind==='clean'){b.innerHTML=`<div class="f"><label for="ai-text">${L('Tidied text','Texte mis au propre')}</label><textarea id="ai-text" rows="12">${esc(r.text)}</textarea></div>`;ok.textContent=L('Replace the note’s text','Remplacer le texte de la note')}
   else if(kind==='extract'){b.innerHTML=`<div class="f"><label for="ai-sum">${L('Summary','Résumé')}</label><textarea id="ai-sum" rows="3">${esc(r.summary)}</textarea></div><label class="chk"><input type="checkbox" id="ai-addsum" ${r.summary?'checked':''}> ${L('Put the summary at the top of the note','Mettre le résumé en haut de la note')}</label><h3>${L('Tasks','Tâches')}</h3>${picks(r.tasks,'ai-t')}`;ok.textContent=L('Add to Daybook','Ajouter à Daybook')}
   else if(kind==='coach'){b.innerHTML=`<p style="margin:0 0 var(--s3)">${esc(r.status)}</p>${r.risks&&r.risks.length?`<h3>${L('Watch out for','Points d’attention')}</h3><ul class="risks">${r.risks.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}<h3>${L('Next steps','Prochaines étapes')}</h3>${picks(r.tasks,'ai-t')}`;ok.textContent=L('Add to Daybook','Ajouter à Daybook')}
+  else if(kind==='roadmap'){b.innerHTML=roadmapShow(r);ok.textContent=L('Apply to the project','Appliquer au projet')}
   else if(kind==='assist'){b.innerHTML=`<p style="margin:0 0 var(--s3)">${esc(r.reply)}</p>${actHTML(r.actions)}`;if(r.actions.length)ok.textContent=L('Apply to my calendar','Appliquer au calendrier');else ok.hidden=true}
   else if(kind==='thread'){const li=(h,xs)=>xs&&xs.length?`<h3>${h}</h3><ul class="risks">${xs.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'';
     b.innerHTML=`<p style="margin:0 0 var(--s3)">${esc(r.summary)}</p>${li(L('Decisions','Décisions'),r.decisions)}${li(L('Ideas worth keeping','Idées à garder'),r.ideas)}<h3>${L('Tasks','Tâches')}</h3>${picks(r.tasks,'ai-t')}<label class="chk"><input type="checkbox" id="ai-post" checked> ${L('Post this catch-up in the conversation','Publier ce résumé dans la conversation')}</label>`;ok.textContent=L('Create tasks','Créer les tâches')}
@@ -1461,6 +1516,7 @@ function addTasks(ts,projId,noteProj){const made=[];ts.forEach(x=>{const t=makeT
 $('#aif').addEventListener('submit',e=>{e.preventDefault();const st=aiState;if(!st||!st.r)return;
   if(st.kind==='thread'){aiState=null;$('#ai').close();catchUpSubmit(st);return}
   if(st.kind==='assist'){aiState=null;$('#ai').close();assistApply(st);return}
+  if(st.kind==='roadmap'){aiState=null;$('#ai').close();roadmapApply(st);return}
   if(st.kind==='coach'){aiState=null;$('#ai').close();const made=addTasks(ticked(st.r.tasks,'ai-t'),st.pid);const mt=made.filter(id=>(T.get(id)||{}).meet).length;
     toast(L(`${made.length} added${mt?`, ${mt} meeting${mt>1?'s':''} in the calendar`:''}`,`${made.length} ajoutée${made.length>1?'s':''}${mt?`, ${mt} réunion${mt>1?'s':''} au calendrier`:''}`),()=>made.forEach(id=>del('tasks',id)));return}
   const n=editNote&&editNote.id===st.note?ntCollect():N.get(st.note);aiState=null;$('#ai').close();if(!n)return;
@@ -1765,6 +1821,114 @@ function attachMenu(btn){openChoice(btn,L('Share','Partager'),[{v:'file',label:L
     if(!ns.length){toast(L('No docs or notes yet. Create one in Notes.','Pas encore de document ni de note. Créez-en dans Notes.'));return}
     openChoice(btn,L('Pick a doc','Choisir un document'),ns.map(n=>({v:n.id,label:(n.team?'👥 ':'')+noteTitle(n).slice(0,50)})),id=>{const n=N.get(id);if(n)sendNoteTo(curCh,n)})}})}
 document.addEventListener('click',e=>{const a=e.target.closest('[data-act=attach]');if(a)attachMenu(a)});
+
+/* ---------- roadmap: milestones, meeting cadence, AI roadmap builder, roadmap across projects ---------- */
+const milesOf=p=>p&&Array.isArray(p.miles)?p.miles:(p&&p.mile?[{id:'m0',title:p.mile,date:p.mdate||'',desc:'',done:false}]:[]);
+const sortMiles=ms=>ms.slice().sort((a,b)=>(a.date||'9999-99')<(b.date||'9999-99')?-1:(a.date||'9999-99')>(b.date||'9999-99')?1:0);
+function saveMiles(p,ms){ms=sortMiles(ms);const nx=ms.find(m=>!m.done);save('projects',{...p,miles:ms,mile:nx?nx.title:'',mdate:nx?nx.date||'':''})}
+function mileStats(p,m){const ts=everyT().filter(t=>t.proj===p.id&&t.mile===m.id&&t.status!=='review'),d=ts.filter(t=>t.status==='done').length;return{n:ts.length,d,pct:ts.length?Math.round(d/ts.length*100):(m.done?100:0)}}
+const addMin=(hm,m)=>{const[h,mi]=String(hm||'0:0').split(':').map(Number),x=h*60+mi+m;return pad(Math.floor(x/60)%24)+':'+pad(x%60)};
+const timeRange=t=>t.time?(t.time+(t.dur?'–'+addMin(t.time,t.dur):'')):'';
+const cadRec=c=>({t:c.freq,...(c.freq==='weekly'||c.freq==='biweekly'?{dow:[c.dow]}:{}),...(c.freq==='monthly'?{dom:c.dom}:{})});
+let projMode=lsGet('daybook-projmode','list');
+
+function roadHTML(p){const ms=sortMiles(milesOf(p)),td=today();
+  const items=ms.map(m=>{const s=mileStats(p,m),late=!m.done&&m.date&&m.date<td,dd=m.date?diff(m.date,td):null;
+    const when=m.date?esc(fmt(m.date))+(m.done?'':dd<0?` · <span class="late">${L(`${-dd} days late`,`${-dd} j de retard`)}</span>`:dd===0?' · '+L('today','aujourd’hui'):' · '+L('in '+dd+' days','dans '+dd+' jours')):L('No date yet','Pas encore de date');
+    return `<li class="${m.done?'done':late?'late':''}"><button type="button" class="rm" data-act="mileEdit" data-pid="${esc(p.id)}" data-mid="${esc(m.id)}"><span class="rd" aria-hidden="true">${m.done?CHECK:''}</span><span class="rt"><b>${esc(m.title)}</b><span class="mu">${when}${s.n?` · ${s.d}/${s.n} ${L('tasks','tâches')}`:''}${m.done?' · '+L('reached','atteinte'):''}</span></span>${s.n?`<span class="pbar" aria-hidden="true"><i style="width:${s.pct}%"></i></span>`:''}</button></li>`}).join('');
+  return `<section class="sec"><div class="sh"><h2>${L('Roadmap','Feuille de route')}</h2><button class="lnk" data-act="mileNew" data-pid="${esc(p.id)}">${icon('plus')}${L('Milestone','Étape clé')}</button></div><div class="card">${ms.length?`<ol class="road">${items}</ol>`:`<p class="em">${L('No milestones yet. Add the big steps with their dates, or let the AI draft the roadmap.','Pas encore d’étapes clés. Ajoutez les grandes étapes avec leurs dates, ou laissez l’IA proposer la feuille de route.')}</p>`}<div class="ai-only" style="padding:var(--s2) 0 var(--s1)"><button class="btn sm" data-act="roadAI" data-pid="${esc(p.id)}">${icon('spark')} ${ms.length?L('Improve the roadmap with AI','Améliorer avec l’IA'):L('Build the roadmap with AI','Construire avec l’IA')}</button></div></div></section>`}
+function meetHTML(p){const td=today(),ts=everyT().filter(t=>t.proj===p.id&&t.meet&&t.status==='open'),cad=ts.filter(t=>t.rec).sort(sorter),one=ts.filter(t=>!t.rec&&(!t.due||t.due>=td)).sort(sorter);
+  const line=t=>`<li><button type="button" class="mrow" data-act="${t.rec?'cadEdit':'edit'}" data-pid="${esc(p.id)}" data-id="${esc(t.id)}">${icon('meet')}<span class="rt"><b>${esc(t.title)}</b><span class="mu">${t.rec?esc(recLabel(t.rec))+(t.time?' · '+esc(timeRange(t)):'')+(t.due?' · '+L('next ','prochaine ')+esc(Math.abs(diff(t.due,today()))<2?rel(t.due).toLowerCase():rel(t.due)):''):(t.due?esc(rel(t.due)):L('no date','sans date'))+(t.time?' · '+esc(timeRange(t)):'')}${t.att&&t.att.length&&TM?' · '+t.att.length+' '+L('people','pers.'):''}</span></span></button></li>`;
+  return `<section class="sec"><div class="sh"><h2>${L('Meetings','Réunions')}</h2><button class="lnk" data-act="cadNew" data-pid="${esc(p.id)}">${icon('plus')}${L('Cadence','Rythme')}</button></div><div class="card">${cad.length||one.length?`<ul class="l mlist">${cad.map(line).join('')}${one.map(line).join('')}</ul>`:`<p class="em">${L('No regular meetings yet. Set a cadence, like a weekly sync, so the project keeps its rhythm.','Pas encore de réunion régulière. Fixez un rythme, comme un point hebdomadaire, pour garder la cadence.')}</p>`}</div></section>`}
+function openGroups(p,o){const empty=L('No next action. Add one so this project keeps moving.','Pas de prochaine action. Ajoutez-en une pour que le projet avance.');
+  const ms=sortMiles(milesOf(p)).filter(m=>!m.done);
+  if(!ms.length||!o.some(t=>t.mile&&ms.some(m=>m.id===t.mile)))return `<div class="card">${list(o,{date:1,noProj:1},empty)}</div>`;
+  const g=ms.map(m=>({m,ts:o.filter(t=>t.mile===m.id)})).filter(x=>x.ts.length),rest=o.filter(t=>!ms.some(m=>m.id===t.mile));
+  return `<div class="card">${g.map(x=>`<h3 class="grp"><span class="dia" aria-hidden="true"></span>${esc(x.m.title)}${x.m.date?` <span class="mu">${esc(fmt(x.m.date))}</span>`:''}</h3>${list(x.ts,{date:1,noProj:1})}`).join('')}${rest.length?`<h3 class="grp">${L('Other tasks','Autres tâches')}</h3>${list(rest,{date:1,noProj:1})}`:''}</div>`}
+
+function mileDlg(pid,mid){const p=P.get(pid);if(!p)return;const ms=milesOf(p),isNew=!ms.some(x=>x.id===mid),m=ms.find(x=>x.id===mid)||{id:uid(),title:'',date:'',desc:'',done:false};
+  const tl=()=>{const ts=everyT().filter(t=>t.proj===pid&&t.mile===m.id).sort(sorter);return ts.length?`<ul class="l">${ts.map(t=>`<li class="mtr ${t.status==='done'?'dn':''}"><span>${esc(t.title)}</span><span class="mu">${t.due?esc(rel(t.due)):''}${t.status==='done'?' ✓':''}</span></li>`).join('')}</ul>`:`<p class="mu" style="margin:0">${L('No tasks linked yet.','Aucune tâche liée pour l’instant.')}</p>`};
+  const fields=()=>({...m,title:$('#ml-t').value.trim()||m.title||L('Milestone','Étape clé'),date:$('#ml-d').value,desc:$('#ml-desc').value.trim(),done:$('#ml-done').checked});
+  const store=()=>{const nm=fields(),cur=P.get(pid);saveMiles(cur,[...milesOf(cur).filter(x=>x.id!==nm.id),nm]);return nm};
+  const d=dlg('mld',`<h2>${isNew?L('New milestone','Nouvelle étape clé'):L('Milestone','Étape clé')} <span class="mu" style="font-size:.9rem">${esc(p.name)}</span></h2>
+  <div class="f"><label for="ml-t">${L('What will be true when it’s reached','Ce qui sera vrai une fois atteinte')}</label><input id="ml-t" required value="${esc(m.title)}" placeholder="${L('Beta in 20 testers’ hands','Bêta entre les mains de 20 testeurs')}" autocomplete="off"></div>
+  <div class="r2"><div class="f"><label for="ml-d">${L('Target date','Date cible')}</label><input id="ml-d" type="date" value="${esc(m.date||'')}"></div><div class="f" style="align-self:end"><label class="chk"><input type="checkbox" id="ml-done" ${m.done?'checked':''}> ${L('Reached','Atteinte')}</label></div></div>
+  <div class="f"><label for="ml-desc">${L('Notes','Notes')}</label><textarea id="ml-desc" rows="2">${esc(m.desc||'')}</textarea></div>
+  <span class="lb">${L('Tasks for this milestone','Tâches de cette étape')}</span><div id="ml-ts">${isNew?'':tl()}</div>
+  <div style="display:flex;gap:var(--s2);margin:var(--s2) 0 var(--s4)"><input id="ml-new" class="inp" placeholder="${L('Add a task, e.g. Recruit testers fri','Ajouter une tâche, ex. Recruter des testeurs vendredi')}" autocomplete="off" aria-label="${L('New task for this milestone','Nouvelle tâche pour cette étape')}"><button class="btn" type="button" id="ml-add">${L('Add','Ajouter')}</button></div>
+  <div class="fa">${isNew?'<span></span>':`<button class="btn ghost del" type="button" id="ml-del">${L('Delete','Supprimer')}</button>`}<div><button class="btn" type="button" data-close>${L('Cancel','Annuler')}</button><button class="btn p" type="submit">${L('Save','Enregistrer')}</button></div></div>`,dd=>{store();dd.close();toast(L('Milestone saved','Étape clé enregistrée'))});
+  const addT=()=>{const v=$('#ml-new').value.trim();if(!v)return;store();const o=parse(v);const t=makeTask({...o,title:o.title||v,projId:pid});t.due=o.due||'';t.mile=m.id;save('tasks',t);$('#ml-new').value='';$('#ml-ts').innerHTML=tl();$('#ml-new').focus()};
+  $('#ml-add').addEventListener('click',addT);$('#ml-new').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addT()}});
+  const db2=$('#ml-del');if(db2)db2.addEventListener('click',()=>{if(db2.dataset.arm!=='1'){db2.dataset.arm='1';db2.textContent=L('Delete? Tap again','Supprimer ? Touchez encore');return}
+    const cur=P.get(pid);everyT().filter(t=>t.proj===pid&&t.mile===m.id).forEach(t=>save('tasks',{...t,mile:''}));saveMiles(cur,milesOf(cur).filter(x=>x.id!==m.id));d.close();toast(L('Milestone deleted; its tasks stay in the project','Étape supprimée ; ses tâches restent dans le projet'))});
+  if(isNew)setTimeout(()=>$('#ml-t').focus(),30)}
+const FREQ=()=>[['weekly',L('Every week','Chaque semaine')],['biweekly',L('Every 2 weeks','Toutes les 2 semaines')],['daily',L('Every day','Tous les jours')],['weekdays',L('Every weekday','Chaque jour ouvré')],['monthly',L('Every month','Chaque mois')]];
+function cadDlg(pid,tid){const p=P.get(pid);if(!p)return;const t=tid?T.get(tid):null,rec=(t&&t.rec)||{t:'weekly',dow:[1]},team=!!(p.team&&inTeam());
+  const d=dlg('cdd',`<h2>${t?L('Meeting cadence','Rythme de réunion'):L('New meeting cadence','Nouveau rythme de réunion')} <span class="mu" style="font-size:.9rem">${esc(p.name)}</span></h2>
+  <div class="f"><label for="cd-t">${L('Meeting','Réunion')}</label><input id="cd-t" required value="${esc(t?t.title:L('Weekly sync: ','Point hebdo : ')+p.name)}" autocomplete="off"></div>
+  <div class="r2"><div class="f"><label for="cd-f">${L('How often','Fréquence')}</label><select id="cd-f">${FREQ().map(([v,l])=>`<option value="${v}" ${rec.t===v?'selected':''}>${l}</option>`).join('')}</select></div>
+  <div class="f" id="cd-dw"><label for="cd-dow">${L('Day','Jour')}</label><select id="cd-dow">${[1,2,3,4,5,6,0].map(i=>`<option value="${i}" ${((rec.dow||[1])[0])===i?'selected':''}>${DF[i]}</option>`).join('')}</select></div>
+  <div class="f" id="cd-dmw"><label for="cd-dom">${L('Day of the month','Jour du mois')}</label><input id="cd-dom" type="number" min="1" max="28" value="${rec.dom||1}"></div></div>
+  <div class="r2"><div class="f"><label for="cd-time">${L('Time','Heure')}</label><input id="cd-time" type="time" required value="${esc((t&&t.time)||'09:00')}"></div><div class="f"><label for="cd-dur">${L('Length','Durée')}</label><select id="cd-dur">${[15,30,45,60,90].map(n=>`<option value="${n}" ${((t&&t.dur)||30)===n?'selected':''}>${n} min</option>`).join('')}</select></div></div>
+  ${team?`<span class="lb">${L('Who attends (they get it in their calendar and reminders)','Participants (ils la reçoivent dans leur calendrier et leurs rappels)')}</span><div class="attl">${people((t&&t.att)||TM.members.map(x=>x.id),true)}</div>`:''}
+  <div class="f"><label for="cd-ag">${L('Standing agenda','Ordre du jour habituel')}</label><textarea id="cd-ag" rows="2" placeholder="${L('Wins, blockers, decisions, next steps','Avancées, blocages, décisions, prochaines étapes')}">${esc((t&&t.notes)||'')}</textarea></div>
+  <div class="fa">${t?`<button class="btn ghost del" type="button" id="cd-del">${L('Stop this series','Arrêter la série')}</button>`:'<span></span>'}<div><button class="btn" type="button" data-close>${L('Cancel','Annuler')}</button><button class="btn p" type="submit">${L('Save','Enregistrer')}</button></div></div>`,dd=>{
+    const f=$('#cd-f').value,r={t:f};if(f==='weekly'||f==='biweekly')r.dow=[+$('#cd-dow').value];if(f==='monthly')r.dom=Math.min(28,Math.max(1,+$('#cd-dom').value||1));
+    const att=team?[...dd.querySelectorAll('input[name=who]:checked')].map(x=>x.value):null;
+    const base=t||makeTask({title:'x',projId:pid}),same=t&&JSON.stringify(t.rec)===JSON.stringify(r)&&t.due;
+    const n={...base,title:$('#cd-t').value.trim()||base.title,meet:true,rec:r,time:$('#cd-time').value||'09:00',dur:+$('#cd-dur').value,notes:$('#cd-ag').value,proj:pid,due:same?t.due:firstOcc(r,today()),snooze:null,setAt:Date.now(),...(att?{att}:{})};
+    save('tasks',n);dd.close();toast(L('Meetings scheduled: ','Réunions planifiées : ')+recLabel(r).toLowerCase()+L(' at ',' à ')+n.time)});
+  const vis=()=>{const f=$('#cd-f').value;$('#cd-dw').hidden=!(f==='weekly'||f==='biweekly');$('#cd-dmw').hidden=f!=='monthly'};vis();$('#cd-f').addEventListener('change',vis);
+  const x=$('#cd-del');if(x)x.addEventListener('click',()=>{if(x.dataset.arm!=='1'){x.dataset.arm='1';x.textContent=L('Stop it? Tap again','Arrêter ? Touchez encore');return}del('tasks',t.id);d.close();toast(L('Meeting series stopped','Série de réunions arrêtée'),restore(t))})}
+
+/* milestones in the calendar */
+function milesOn(from,to){const out=[];for(const p of P.values()){if(p.arch)continue;for(const m of milesOf(p))if(m.date&&m.date>=from&&m.date<=to)out.push({p,m})}return out}
+const mstHTML=x=>`<button type="button" class="mst ${x.m.done?'done':''}" data-act="mileEdit" data-pid="${esc(x.p.id)}" data-mid="${esc(x.m.id)}" style="--c:${col(x.p.color)}"><span class="dia" aria-hidden="true"></span><span><b>${esc(x.m.title)}</b> <span class="mu">${esc(x.p.name)}</span></span></button>`;
+
+/* roadmap across projects */
+function roadView(ps){const td=today(),d0=pd(td),start=iso(new Date(d0.getFullYear(),d0.getMonth(),1)),months=[];
+  for(let i=0;i<6;i++)months.push(iso(new Date(d0.getFullYear(),d0.getMonth()+i,1)));
+  const end=add(iso(new Date(d0.getFullYear(),d0.getMonth()+6,1)),-1),span=diff(end,start)+1,pos=d=>Math.max(0,Math.min(100,diff(d,start)/span*100));
+  const rows=ps.map(p=>{const ms=sortMiles(milesOf(p)).filter(m=>m.date);return{p,ms,inR:ms.filter(m=>m.date>=start&&m.date<=end),later:ms.filter(m=>m.date>end).length,past:ms.filter(m=>m.date<start&&!m.done).length}});
+  const none=rows.filter(r=>!r.ms.length);
+  const hint=none.length?`<p class="mu" style="margin:var(--s4) 0 0">${L('No dated milestones yet: ','Pas encore d’étapes datées : ')}${none.map(r=>`<button class="lnk" data-act="proj" data-pid="${esc(r.p.id)}">${esc(r.p.name)}</button>`).join(', ')}</p>`:'';
+  if(narrow()){
+    const lists=months.map(mo=>{const mm=pd(mo),endM=add(iso(new Date(mm.getFullYear(),mm.getMonth()+1,1)),-1);const its=milesOn(mo,endM).filter(x=>ps.includes(x.p)).sort((a,b)=>a.m.date<b.m.date?-1:1);
+      return its.length?`<section class="sec"><div class="sh"><h2>${MF[mm.getMonth()].replace(/^./,c=>c.toUpperCase())} ${mm.getFullYear()}</h2></div><div class="card">${its.map(x=>`<div class="rml ${x.m.done?'done':x.m.date<td?'late':''}">${mstHTML(x)}<span class="mu num">${pd(x.m.date).getDate()} ${MN[mm.getMonth()]}</span></div>`).join('')}</div></section>`:''}).join('');
+    const late=milesOn('0000-01-01',add(start,-1)).filter(x=>!x.m.done&&ps.includes(x.p));
+    return (late.length?`<section class="sec"><div class="sh"><h2 class="late">${L('Overdue milestones','Étapes en retard')}</h2></div><div class="card">${late.map(x=>`<div class="rml late">${mstHTML(x)}<span class="mu num">${esc(fmt(x.m.date))}</span></div>`).join('')}</div></section>`:'')+(lists||`<p class="em">${L('No milestones in the next 6 months.','Aucune étape clé dans les 6 prochains mois.')}</p>`)+hint}
+  const grid=months.map(m=>`<i class="mg" style="left:${pos(m)}%"></i>`).join('')+`<i class="tl" style="left:${pos(td)}%"></i>`;
+  return `<div class="rmap card"><div class="rmr rmh"><span></span><div class="rmt">${months.map((m,i)=>{const n=i<5?months[i+1]:add(end,1);return `<span class="ml" style="left:${pos(m)}%;width:${pos(n)-pos(m)}%">${MF[pd(m).getMonth()].replace(/^./,c=>c.toUpperCase())}${pd(m).getMonth()===0||i===0?' '+pd(m).getFullYear():''}</span>`}).join('')}</div></div>
+  ${rows.filter(r=>r.ms.length).map(r=>`<div class="rmr"><button class="lnk rmn" data-act="proj" data-pid="${esc(r.p.id)}"><span class="dot" style="--c:${col(r.p.color)}"></span><span>${esc(r.p.name)}</span>${r.past?` <span class="late num">${r.past}!</span>`:''}</button><div class="rmt" style="--c:${col(r.p.color)}">${grid}${r.inR.length>1?`<i class="rb" style="left:${pos(r.inR[0].date)}%;width:${pos(r.inR[r.inR.length-1].date)-pos(r.inR[0].date)}%"></i>`:''}${r.inR.map((m,i)=>`<button type="button" class="dm ${m.done?'done':m.date<td?'late':''} ${i%2?'lo':''}" style="left:${pos(m.date)}%" data-act="mileEdit" data-pid="${esc(r.p.id)}" data-mid="${esc(m.id)}" aria-label="${esc(m.title)}, ${esc(fmt(m.date))}"><span class="dia"></span><span class="dl">${esc(m.title)}</span></button>`).join('')}${r.later?`<span class="later">+${r.later}</span>`:''}</div></div>`).join('')}</div>${hint}`}
+
+/* AI roadmap builder */
+function roadAI(pid){const p=P.get(pid);if(!p)return;
+  dlg('rad',`<h2>${L('Build the roadmap with AI','Construire la feuille de route avec l’IA')}</h2><p class="mu">${L('Give the goal, the deadline and anything fixed. The AI drafts milestones, a meeting cadence and tasks; you pick what to keep.','Donnez l’objectif, l’échéance et les contraintes. L’IA propose étapes clés, rythme de réunions et tâches ; vous choisissez quoi garder.')}</p>
+  <div class="f"><label for="ra-g">${L('Goal and constraints','Objectif et contraintes')}</label><textarea id="ra-g" rows="4" placeholder="${L('Launch the beta to 50 testers by 31 January. Team of 4. Partner review every month.','Lancer la bêta auprès de 50 testeurs avant le 31 janvier. Équipe de 4. Point partenaire chaque mois.')}"></textarea></div>
+  <div class="fa"><span></span><div><button class="btn" type="button" data-close>${L('Cancel','Annuler')}</button><button class="btn p" type="submit">${icon('spark')} ${L('Draft it','Proposer')}</button></div></div>`,async d=>{const goal=$('#ra-g').value.trim();d.close();
+    aiOpen(L('Roadmap: ','Feuille de route : ')+p.name,L('Tick what to keep. Nothing is added until you apply it.','Cochez ce qu’il faut garder. Rien n’est ajouté avant de valider.'));const st=aiState={kind:'roadmap',pid};
+    const ex=sortMiles(milesOf(p)).map(m=>`- ${m.title}${m.date?' ('+m.date+')':''}${m.done?' [reached]':''}`).join('\n'),mt=everyT().filter(t=>t.proj===pid&&t.meet&&t.rec&&t.status==='open').map(t=>`- ${t.title}: ${t.rec.t} ${t.time||''}`).join('\n');
+    try{st.r=await aiCall('roadmap',{text:projContext(p)+`\n\nExisting milestones:\n${ex||'none'}\n\nExisting recurring meetings:\n${mt||'none'}`,question:goal,people:p.team&&inTeam()?TM.members.map(m=>m.name||m.email):[]});if(aiState===st)aiShow()}
+    catch(e){if(aiState===st)$('#ai-body').innerHTML=`<p class="late">${esc(e.message)}</p>`}});
+  setTimeout(()=>$('#ra-g').focus(),30)}
+const pickList=(xs,id,fn)=>xs.length?`<ul class="l picks">${xs.map((x,i)=>`<li><input type="checkbox" checked id="${id}-${i}" aria-label="${L('Keep','Garder')}"><label for="${id}-${i}">${fn(x)}</label></li>`).join('')}</ul>`:`<p class="mu">${L('None proposed.','Aucune proposition.')}</p>`;
+function roadmapShow(r){return `<p style="margin:0 0 var(--s3)">${esc(r.summary)}</p><h3>${L('Milestones','Étapes clés')}</h3>${pickList(r.milestones,'ai-m',m=>`<b>${esc(m.title)}</b><br><span class="mu">${m.date?esc(fmt(m.date)):L('no date','sans date')}${m.desc?' · '+esc(m.desc):''}</span>`)}
+  <h3>${L('Meeting cadence','Rythme de réunions')}</h3>${pickList(r.cadence,'ai-c',c=>`<b>${esc(c.title)}</b><br><span class="mu">${esc(recLabel(cadRec(c)))} · ${esc(c.time)} · ${c.dur} min${c.agenda?' · '+esc(c.agenda):''}</span>`)}
+  <h3>${L('Tasks','Tâches')}</h3>${pickList(r.tasks,'ai-t',t=>{const m=r.milestones.find(x=>x.key===t.milestone);return `<b>${esc(t.title)}</b><br><span class="mu">${[m?m.title:'',t.due?rel(t.due):'',t.who?'→ '+t.who:'',t.pri==2?L('Urgent','Urgente'):''].filter(Boolean).map(esc).join(' · ')||L('no date','sans date')}</span>`})}`}
+function roadmapApply(st){const p=P.get(st.pid);if(!p)return;const r=st.r,keyId={};
+  const ms=ticked(r.milestones,'ai-m').map(m=>{const id=uid();keyId[m.key]=id;return{id,title:m.title,date:m.date,desc:m.desc,done:false}});
+  if(ms.length)saveMiles(p,[...milesOf(p),...ms]);
+  const made=[];
+  ticked(r.cadence,'ai-c').forEach(c=>{const rec=cadRec(c),t=makeTask({title:c.title,projId:p.id});Object.assign(t,{meet:true,rec,time:c.time,dur:c.dur,notes:c.agenda,due:firstOcc(rec,today())});if(p.team&&inTeam())t.att=TM.members.map(m=>m.id);save('tasks',t);made.push(t.id)});
+  ticked(r.tasks,'ai-t').forEach(x=>{const t=makeTask({title:x.title,pri:x.pri,projId:p.id});t.due=x.due;t.mile=keyId[x.milestone]||'';const w=x.who&&inTeam()?memberByName(x.who):null;if(w&&p.team){t.who=w.id;t.whoBy=meId();t.whoAt=Date.now()}save('tasks',t);made.push(t.id)});
+  toast(L(`Roadmap updated: ${ms.length} milestone${ms.length===1?'':'s'}, ${made.length} tasks and meetings`,`Feuille de route mise à jour : ${ms.length} étape${ms.length>1?'s':''}, ${made.length} tâches et réunions`),()=>{made.forEach(id=>del('tasks',id));const cur=P.get(p.id);if(cur&&ms.length)saveMiles(cur,milesOf(cur).filter(m=>!ms.some(x=>x.id===m.id)))})}
+document.addEventListener('click',e=>{const a=e.target.closest('[data-act]');if(!a)return;const k=a.dataset.act;
+  if(k==='mileEdit'){e.preventDefault();mileDlg(a.dataset.pid,a.dataset.mid)}
+  else if(k==='mileNew')mileDlg(a.dataset.pid,null);
+  else if(k==='cadNew')cadDlg(a.dataset.pid,null);
+  else if(k==='cadEdit')cadDlg(a.dataset.pid,a.dataset.id);
+  else if(k==='roadAI')roadAI(a.dataset.pid);
+  else if(k==='projMode'){projMode=a.dataset.m;lsSet('daybook-projmode',projMode);render()}});
 
 /* ---------- actions ---------- */
 document.addEventListener('click',e=>{

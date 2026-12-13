@@ -56,6 +56,12 @@ AI_FAKE = {
         {'op': 'add', 'id': '', 'title': 'Meeting: launch with Moja', 'due': '2026-12-17', 'time': '15:00', 'project': 'Moja', 'who': '', 'meet': True, 'pri': 0},
         {'op': 'move', 'id': 'nd', 'title': 'Draft the brief', 'due': '2026-12-15', 'time': '09:00', 'project': '', 'who': '', 'meet': False, 'pri': 0},
         {'op': 'done', 'id': 'old', 'title': 'Old thing', 'due': '', 'time': '', 'project': '', 'who': '', 'meet': False, 'pri': 0}]},
+    'roadmap': {'summary': 'Three steps to launch.', 'milestones': [
+        {'key': 'm1', 'title': 'Spec signed off', 'date': '2026-12-23', 'desc': 'Everyone agrees'},
+        {'key': 'm2', 'title': 'Beta with 20 testers', 'date': '2027-01-20', 'desc': ''}],
+        'cadence': [{'title': 'Weekly sync', 'freq': 'weekly', 'dow': 1, 'dom': 1, 'time': '09:00', 'dur': 30, 'agenda': 'Wins, blockers'}],
+        'tasks': [{'title': 'Write the spec', 'milestone': 'm1', 'due': '2026-12-16', 'pri': 1, 'who': ''},
+                  {'title': 'Recruit testers', 'milestone': 'm2', 'due': '', 'pri': 0, 'who': ''}]},
     'ask': {'answer': 'You noted an audiobook idea for Itanva.', 'notes': ['a']},
 }
 
@@ -693,6 +699,84 @@ def _(X):
     p.click('#tu'); p.wait_for_timeout(250)
     assert not any(t['title'].startswith('Meeting: launch') for t in st(p)['T']) and task(p, 'nd')['due'] == ''
 
+# ---------------- Roadmap ----------------
+def proj_page(X, tasks=None, projects=None):
+    c = X.ctx(); p = X.page(c, MON + 'T09:00:00', tasks=tasks or {}, projects=projects)
+    p.goto(URL + '#projects'); p.click('.prow[data-pid=p-moja]'); p.wait_for_selector('.road, .sec .em')
+    return p
+
+@test('Roadmap', 'An old single milestone shows as the first step of the roadmap')
+def _(X):
+    pr = {**BASE_P, 'p-moja': {**BASE_P['p-moja'], 'mile': 'Platform launch', 'mdate': '2026-12-30'}}
+    p = proj_page(X, projects=pr)
+    assert 'Platform launch' in p.inner_text('.road') and 'in 16 days' in p.inner_text('.road')
+
+@test('Roadmap', 'Add milestones with dates; tasks added inside one are linked and grouped')
+def _(X):
+    p = proj_page(X, tasks={'x': T('x', 'Loose task', proj='p-moja')})
+    p.click('[data-act=mileNew]'); p.fill('#ml-t', 'Beta live'); p.fill('#ml-d', '2027-01-15')
+    p.fill('#ml-new', 'Recruit testers fri'); p.press('#ml-new', 'Enter'); p.wait_for_timeout(150)
+    assert 'Recruit testers' in p.inner_text('#ml-ts')
+    p.click('#mld button[type=submit]')
+    p.click('[data-act=mileNew]'); p.fill('#ml-t', 'Spec signed'); p.fill('#ml-d', '2026-12-22'); p.click('#mld button[type=submit]'); p.wait_for_timeout(150)
+    pr = next(x for x in st(p)['P'] if x['id'] == 'p-moja')
+    assert [m['title'] for m in pr['miles']] == ['Spec signed', 'Beta live'] and pr['mile'] == 'Spec signed'
+    t = next(t for t in st(p)['T'] if t['title'] == 'Recruit testers')
+    beta = next(m for m in pr['miles'] if m['title'] == 'Beta live')
+    assert t['mile'] == beta['id'] and t['due'] == '2026-12-18' and t['proj'] == 'p-moja'
+    grps = [h.inner_text() for h in p.query_selector_all('.grp')]; assert grps[0].startswith('Beta live') and grps[-1] == 'Other tasks', grps
+    assert '0/1 tasks' in p.inner_text('.road')
+
+@test('Roadmap', 'Task editor links a task to a milestone; reaching it shows as done')
+def _(X):
+    pr = {**BASE_P, 'p-moja': {**BASE_P['p-moja'], 'miles': [{'id': 'ma', 'title': 'Beta live', 'date': '2027-01-15', 'desc': '', 'done': False}]}}
+    p = proj_page(X, tasks={'x': T('x', 'Loose task', proj='p-moja')}, projects=pr)
+    p.click('li[data-id=x] .tb'); p.wait_for_selector('#ed[open]')
+    assert p.is_visible('#e-mile'); p.select_option('#e-mile', 'ma'); p.click('#edf button[type=submit]'); p.wait_for_timeout(150)
+    assert task(p, 'x')['mile'] == 'ma'
+    p.click('[data-act=mileEdit][data-mid=ma]'); p.check('#ml-done'); p.click('#mld button[type=submit]'); p.wait_for_timeout(150)
+    assert p.locator('.road li.done').count() == 1
+
+@test('Roadmap', 'Meeting cadence: weekly sync lands in the calendar every week, with its length')
+def _(X):
+    p = proj_page(X)
+    p.click('[data-act=cadNew]'); p.select_option('#cd-f', 'weekly'); p.select_option('#cd-dow', '3'); p.fill('#cd-time', '10:00'); p.select_option('#cd-dur', '45')
+    p.click('#cdd button[type=submit]'); p.wait_for_timeout(150)
+    m = next(t for t in st(p)['T'] if t.get('meet'))
+    assert m['rec'] == {'t': 'weekly', 'dow': [3]} and m['due'] == '2026-12-16' and m['dur'] == 45 and m['proj'] == 'p-moja'
+    assert 'Every Wed' in p.inner_text('.mlist') and '10:00–10:45' in p.inner_text('.mlist')
+    p.goto(URL + '#week'); p.click('[data-act=wk][data-d="1"]'); p.wait_for_timeout(100)
+    assert 'Weekly sync' in p.inner_text('.wk')  # next week's occurrence
+
+@test('Roadmap', 'Milestones show in the Calendar and in the Roadmap view across projects')
+def _(X):
+    pr = {**BASE_P, 'p-moja': {**BASE_P['p-moja'], 'miles': [{'id': 'ma', 'title': 'Spec signed', 'date': '2026-12-17', 'desc': '', 'done': False}, {'id': 'mb', 'title': 'Beta live', 'date': '2027-02-10', 'desc': '', 'done': False}]}}
+    c = X.ctx(); p = X.page(c, MON + 'T09:00:00', projects=pr)
+    p.goto(URL + '#week'); assert 'Spec signed' in p.inner_text('.wk')
+    p.goto(URL + '#month'); assert 'Spec signed' in p.inner_text('.mo')
+    p.goto(URL + '#projects'); p.click('[data-act=projMode][data-m=road]')
+    assert p.locator('.rmap .dm').count() == 2 and 'BetPawa' in p.inner_text('#main')  # BetPawa listed as having no dated milestones
+    p.click('.rmap .dm >> nth=1'); p.wait_for_selector('#ml-t'); assert p.input_value('#ml-t') == 'Beta live'
+    p.keyboard.press('Escape'); p.set_viewport_size({'width': 390, 'height': 844}); p.wait_for_timeout(200)
+    assert 'February 2027' in p.inner_text('#main') or 'Février 2027' in p.inner_text('#main')
+
+@test('Roadmap', 'AI builds a roadmap: milestones, weekly meeting and linked tasks, after approval')
+def _(X):
+    p = proj_page(X)
+    p.click('[data-act=roadAI]'); p.fill('#ra-g', 'Launch beta by 20 Jan'); p.click('#rad button[type=submit]')
+    p.wait_for_selector('#ai-ok:not([hidden])')
+    call = X.ai_calls[-1]; assert call['action'] == 'roadmap' and call['question'] == 'Launch beta by 20 Jan' and 'Name: Moja' in call['text']
+    p.uncheck('#ai-t-1'); p.click('#ai-ok'); p.wait_for_timeout(250)
+    pr = next(x for x in st(p)['P'] if x['id'] == 'p-moja')
+    assert [m['title'] for m in pr['miles']] == ['Spec signed off', 'Beta with 20 testers']
+    w = next(t for t in st(p)['T'] if t['title'] == 'Write the spec')
+    assert w['mile'] == pr['miles'][0]['id'] and w['due'] == '2026-12-16' and w['pri'] == 1
+    sync = next(t for t in st(p)['T'] if t['title'] == 'Weekly sync')
+    assert sync['meet'] and sync['rec'] == {'t': 'weekly', 'dow': [1]} and sync['due'] == MON and sync['dur'] == 30
+    assert not any(t['title'] == 'Recruit testers' for t in st(p)['T'])
+    p.click('#tu'); p.wait_for_timeout(250)
+    assert not any(t['title'] in ('Write the spec', 'Weekly sync') for t in st(p)['T']) and not next(x for x in st(p)['P'] if x['id'] == 'p-moja').get('miles')
+
 # ---------------- Language ----------------
 FR_META = {'settings': {'id': 'settings', 'defRem': '15', 'morning': '08:00', 'digest': 'off', 'sound': 0, 'lang': 'fr'}}
 
@@ -747,7 +831,7 @@ def main():
                 msg = (str(e) or e.__class__.__name__).split('\n')[0][:240]
                 res.append((cat, name, False, msg))
         X.b.close()
-    WEIGHTS = {'Capture': 12, 'Planning': 12, 'Recurrence': 8, 'Follow-ups': 8, 'Notifications': 12, 'Sync': 8, 'Notes': 12, 'AI': 10, 'Language': 8, 'Mobile & quality': 10}
+    WEIGHTS = {'Capture': 11, 'Planning': 11, 'Recurrence': 7, 'Follow-ups': 7, 'Notifications': 11, 'Sync': 7, 'Notes': 11, 'AI': 9, 'Roadmap': 10, 'Language': 7, 'Mobile & quality': 9}
     total = 0
     out = {'categories': {}, 'tests': []}
     for cat, w in WEIGHTS.items():

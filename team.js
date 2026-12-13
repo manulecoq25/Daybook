@@ -335,7 +335,7 @@ module.exports = function makeTeam({ q, pool, readJson, send, emit, pushTo }) {
   /* Team tasks assigned to someone, for their reminders. */
   async function assignedTasks(client, uid) {
     return (await client.query(`select i.id, i.data from team_items i join team_members m on m.team_id = i.team_id and m.user_id = $1
-      where i.coll = 'tasks' and not i.deleted and i.data->>'who' = $2`, [uid, String(uid)])).rows.map((r) => Object.assign({}, r.data, { id: 'team:' + r.id }));
+      where i.coll = 'tasks' and not i.deleted and (i.data->>'who' = $2 or coalesce(i.data->'att', '[]'::jsonb) ? $2)`, [uid, String(uid)])).rows.map((r) => Object.assign({}, r.data, { id: 'team:' + r.id }));
   }
 
   return { SCHEMA, handle, join, inviteTeam, assignedTasks };

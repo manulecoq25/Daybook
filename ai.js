@@ -229,6 +229,81 @@ If the request is unclear or impossible, propose nothing and say what you need i
       return { reply: str(r.reply, 1500), actions };
     },
   },
+  roadmap: {
+    model: SMART,
+    tool: {
+      name: 'roadmap', description: 'Return the draft roadmap.',
+      input_schema: {
+        type: 'object',
+        properties: {
+          summary: { type: 'string', description: 'The plan in 2 or 3 sentences: goal, phases, end date' },
+          milestones: {
+            type: 'array', description: '3 to 7 milestones in date order',
+            items: {
+              type: 'object',
+              properties: {
+                key: { type: 'string', description: 'Short unique key like m1, m2' },
+                title: { type: 'string', description: 'Outcome-style milestone, e.g. "Beta in 20 testers’ hands"' },
+                date: { type: 'string', description: 'YYYY-MM-DD target date' },
+                desc: { type: 'string', description: 'What done means, one sentence' },
+              },
+              required: ['key', 'title', 'date', 'desc'],
+            },
+          },
+          cadence: {
+            type: 'array', description: '1 to 3 recurring meetings that fit the project rhythm',
+            items: {
+              type: 'object',
+              properties: {
+                title: { type: 'string' },
+                freq: { type: 'string', enum: ['daily', 'weekdays', 'weekly', 'biweekly', 'monthly'] },
+                dow: { type: 'integer', description: '0 Sunday … 6 Saturday, for weekly/biweekly' },
+                dom: { type: 'integer', description: 'Day of month 1–28, for monthly' },
+                time: { type: 'string', description: 'HH:MM 24h' },
+                dur: { type: 'integer', enum: [15, 30, 45, 60, 90] },
+                agenda: { type: 'string', description: 'Standing agenda, one short line' },
+              },
+              required: ['title', 'freq', 'dow', 'dom', 'time', 'dur', 'agenda'],
+            },
+          },
+          tasks: {
+            type: 'array', description: 'Concrete tasks, 2 to 5 per milestone, the first ones dated',
+            items: {
+              type: 'object',
+              properties: {
+                title: { type: 'string' },
+                milestone: { type: 'string', description: 'key of its milestone' },
+                due: { type: 'string', description: 'YYYY-MM-DD or empty' },
+                pri: { type: 'integer', enum: [0, 1, 2] },
+                who: { type: 'string', description: 'Exact team member name or empty' },
+              },
+              required: ['title', 'milestone', 'due', 'pri', 'who'],
+            },
+          },
+        },
+        required: ['summary', 'milestones', 'cadence', 'tasks'],
+      },
+    },
+    system: (b) => `You are a senior project manager helping a busy founder in West Africa turn a project into a realistic roadmap.
+Today is ${b.today}. Write in ${LANGS[b.lang] || 'the language of the project'}.
+Build: outcome-based milestones with realistic dates (respect any deadline the user gives; otherwise plan 1 to 4 months), a meeting cadence that fits the team size and pace (for example a weekly team sync, a short daily check-in only if it is intense, a monthly review with partners), and concrete tasks for each milestone with the first ones dated in the next two weeks.
+Working days are Monday to Friday, meetings in working hours. Keep what already exists in mind: don't duplicate existing milestones or tasks, and build on what is done.
+Only assign tasks to team members listed: ${JSON.stringify(b.people || [])}. Don't invent facts, names or numbers.`,
+    user: (b) => `Project:\n"""${str(b.text, 30000)}"""\n\nGoal and constraints from the user: ${str(b.question, 2000) || '(none given)'}`,
+    clean: (r, b) => {
+      const miles = (Array.isArray(r.milestones) ? r.milestones : []).filter((m) => m && m.title).slice(0, 10).map((m, i) => ({
+        key: str(m.key, 20) || 'm' + (i + 1), title: str(m.title, 120).trim(), date: isDate(m.date) ? m.date : '', desc: str(m.desc, 400) }));
+      const keys = new Set(miles.map((m) => m.key));
+      const cadence = (Array.isArray(r.cadence) ? r.cadence : []).filter((c) => c && c.title && ['daily', 'weekdays', 'weekly', 'biweekly', 'monthly'].includes(c.freq)).slice(0, 4).map((c) => ({
+        title: str(c.title, 120).trim(), freq: c.freq, dow: Number.isInteger(c.dow) && c.dow >= 0 && c.dow <= 6 ? c.dow : 1,
+        dom: Number.isInteger(c.dom) && c.dom >= 1 && c.dom <= 28 ? c.dom : 1, time: isTime(c.time) ? c.time : '09:00',
+        dur: [15, 30, 45, 60, 90].includes(c.dur) ? c.dur : 30, agenda: str(c.agenda, 300) }));
+      const tasks = (Array.isArray(r.tasks) ? r.tasks : []).filter((t) => t && t.title).slice(0, 40).map((t) => ({
+        title: str(t.title, 300).trim(), milestone: keys.has(t.milestone) ? t.milestone : '', due: isDate(t.due) ? t.due : '',
+        pri: [0, 1, 2].includes(t.pri) ? t.pri : 0, who: (b.people || []).includes(t.who) ? t.who : '' }));
+      return { summary: str(r.summary, 1500), milestones: miles, cadence, tasks };
+    },
+  },
   ask: {
     model: SMART,
     tool: {

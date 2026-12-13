@@ -399,7 +399,7 @@ const server = http.createServer(async (req, res) => {
 
 if (require.main === module) {
   migrate().then(() => {
-    server.listen(PORT, () => console.log('Daybook on port ' + PORT));
+    server.listen(PORT, () => console.log('Daybook on port ' + PORT + '. AI key: ' + ai.keyShape()));
     const every = Number(process.env.REMINDER_INTERVAL_MS) || 60000;
     setInterval(() => runReminders().catch((e) => console.error('reminders', e.message)), every);
   }).catch((e) => { console.error('Could not start:', e.message); process.exit(1); });

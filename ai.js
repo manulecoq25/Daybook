@@ -3,7 +3,15 @@
    answer questions across your notes. Uses the Claude API with ANTHROPIC_API_KEY (set in Render,
    never in the code). Each action forces one tool call, so the answer is always structured JSON. */
 
-const KEY = () => process.env.ANTHROPIC_API_KEY || '';
+// Tolerate a key pasted with spaces, line breaks or quotes around it.
+const KEY = () => String(process.env.ANTHROPIC_API_KEY || '').trim().replace(/^["']+|["']+$/g, '').trim();
+/* A safe description of the key for the logs: its kind and length, never the key itself. */
+function keyShape() {
+  const raw = String(process.env.ANTHROPIC_API_KEY || ''), k = KEY();
+  if (!raw) return 'not set';
+  const kind = k.startsWith('sk-ant-api') ? 'API key' : k.startsWith('sk-ant-admin') ? 'ADMIN key (wrong kind: use an API key)' : 'unrecognised start (expected sk-ant-api…)';
+  return `${kind}, ${k.length} characters${raw !== k ? ', spaces or quotes were removed' : ''}${/\s/.test(k) ? ', contains spaces inside (broken copy?)' : ''}`;
+}
 const BASE = () => (process.env.ANTHROPIC_BASE_URL || 'https://api.anthropic.com').replace(/\/$/, '');
 const FAST = () => process.env.AI_MODEL_FAST || 'claude-haiku-5-5';
 const SMART = () => process.env.AI_MODEL || 'claude-sonnet-5-5';
@@ -250,4 +258,4 @@ async function run(action, b) {
   return a.clean(use.input, b);
 }
 
-module.exports = { enabled, run, notesContext, cleanTasks, ACTIONS };
+module.exports = { enabled, keyShape, run, notesContext, cleanTasks, ACTIONS };

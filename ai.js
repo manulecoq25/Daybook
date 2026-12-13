@@ -9,7 +9,7 @@ const KEY = () => String(process.env.ANTHROPIC_API_KEY || '').trim().replace(/^[
 function keyShape() {
   const raw = String(process.env.ANTHROPIC_API_KEY || ''), k = KEY();
   if (!raw) return 'not set';
-  const kind = k.startsWith('sk-ant-api') ? 'API key' : k.startsWith('sk-ant-admin') ? 'ADMIN key (wrong kind: use an API key)' : 'unrecognised start (expected sk-ant-api…)';
+  const kind = k.startsWith('sk-ant-api') ? 'API key' : k.startsWith('sk-ant-admin') ? 'ADMIN key (wrong kind: use an API key)' : 'not the usual sk-ant-api start (fine if calls work)';
   return `${kind}, ${k.length} characters${raw !== k ? ', spaces or quotes were removed' : ''}${/\s/.test(k) ? ', contains spaces inside (broken copy?)' : ''}`;
 }
 const BASE = () => (process.env.ANTHROPIC_BASE_URL || 'https://api.anthropic.com').replace(/\/$/, '');
@@ -226,36 +226,62 @@ function notesContext(notes, projects) {
   return { context: out || '(no notes yet)', ids };
 }
 
-async function run(action, b) {
-  const a = ACTIONS[action];
-  if (!a) throw Object.assign(new Error('Unknown action'), { code: 400 });
+/* Strict JSON schemas need every object closed (no extra keys). */
+function strict(schema) {
+  if (!schema || typeof schema !== 'object') return schema;
+  const out = Array.isArray(schema) ? schema.map(strict) : { ...schema };
+  if (!Array.isArray(out)) {
+    if (out.type === 'object') { out.additionalProperties = false; for (const k of Object.keys(out.properties || {})) out.properties[k] = strict(out.properties[k]); }
+    if (out.items) out.items = strict(out.items);
+  }
+  return out;
+}
+function firstJson(text) {
+  try { return JSON.parse(text); } catch (e) { /* fall through */ }
+  const m = String(text || '').match(/\{[\s\S]*\}/);
+  if (m) { try { return JSON.parse(m[0]); } catch (e) { /* fall through */ } }
+  return null;
+}
+async function call(a, b, structured) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 60000);
-  let r;
+  const body = {
+    model: a.model(), max_tokens: 4000,
+    system: a.system(b) + (structured ? '' : `\nReply with one JSON object only, no prose, matching this JSON schema: ${JSON.stringify(a.tool.input_schema)}`),
+    messages: [{ role: 'user', content: a.user(b) }],
+  };
+  if (structured) body.output_config = { format: { type: 'json_schema', schema: strict(a.tool.input_schema) } };
   try {
-    r = await fetch(BASE() + '/v1/messages', {
+    return await fetch(BASE() + '/v1/messages', {
       method: 'POST', signal: ctrl.signal,
       headers: { 'content-type': 'application/json', 'x-api-key': KEY(), 'anthropic-version': '2023-06-01' },
-      body: JSON.stringify({
-        model: a.model(), max_tokens: 4000, system: a.system(b),
-        tools: [a.tool], tool_choice: { type: 'tool', name: a.tool.name },
-        messages: [{ role: 'user', content: a.user(b) }],
-      }),
+      body: JSON.stringify(body),
     });
   } catch (e) {
     throw Object.assign(new Error('The AI service didn’t answer. Try again.'), { code: 502 });
   } finally { clearTimeout(timer); }
+}
+async function run(action, b) {
+  const a = ACTIONS[action];
+  if (!a) throw Object.assign(new Error('Unknown action'), { code: 400 });
+  let r = await call(a, b, true), detail = '';
+  if (r.status === 400) { // a schema the API won't take: ask for plain JSON instead
+    detail = await r.text().catch(() => '');
+    if (/output_config|schema|json/i.test(detail)) { console.error('AI schema refused, retrying as plain JSON:', detail.slice(0, 200)); r = await call(a, b, false); detail = ''; }
+  }
   if (!r.ok) {
-    const detail = await r.text().catch(() => '');
+    if (!detail) detail = await r.text().catch(() => '');
     console.error('AI', r.status, detail.slice(0, 300));
     const msg = r.status === 401 ? 'The AI key in Render isn’t valid.' : r.status === 429 ? 'The AI is busy. Try again in a minute.'
-      : r.status === 400 && /credit/i.test(detail) ? 'The AI account has no credit left.' : 'The AI couldn’t do that right now.';
+      : /credit|billing/i.test(detail) ? 'The AI account has no credit left.' : 'The AI couldn’t do that right now.';
     throw Object.assign(new Error(msg), { code: 502 });
   }
   const data = await r.json();
+  const text = (data.content || []).filter((c) => c.type === 'text').map((c) => c.text).join('');
   const use = (data.content || []).find((c) => c.type === 'tool_use');
-  if (!use || !use.input) throw Object.assign(new Error('The AI gave an empty answer. Try again.'), { code: 502 });
-  return a.clean(use.input, b);
+  const out = use && use.input ? use.input : firstJson(text);
+  if (!out || typeof out !== 'object') { console.error('AI unreadable answer', data.stop_reason, text.slice(0, 200)); throw Object.assign(new Error('The AI gave an unreadable answer. Try again.'), { code: 502 }); }
+  return a.clean(out, b);
 }
 
 module.exports = { enabled, keyShape, run, notesContext, cleanTasks, ACTIONS };

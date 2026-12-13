@@ -162,7 +162,10 @@ function client(ip) {
     const fake = http.createServer((req, res) => {
       let b = ''; req.on('data', (c) => { b += c; }); req.on('end', () => {
         const j = JSON.parse(b); seen.push({ key: req.headers['x-api-key'], body: j });
-        const name = j.tool_choice.name;
+        if (j.tool_choice) { res.writeHead(400, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ type: 'error', error: { type: 'invalid_request_error', message: 'tool_choice: type "tool" and "any" are not supported for this model.' } })); }
+        const props = Object.keys(((j.output_config || {}).format || {}).schema ? j.output_config.format.schema.properties : {});
+        assert.strictEqual(j.output_config.format.schema.additionalProperties, false);
+        const name = props.includes('answer') ? 'answer' : props.includes('status') ? 'project_review' : props.includes('summary') ? 'summary_and_tasks' : 'tidy_text';
         const input = {
           tidy_text: { text: 'Bonjour.' },
           summary_and_tasks: { summary: 'S', tasks: [{ title: 'Call Moja', due: '2026-12-16', pri: 5 }, { title: '' }] },
@@ -170,7 +173,7 @@ function client(ip) {
           answer: { answer: 'From your notes.', notes: ['n1', 'not-mine'] },
         }[name] || {};
         res.writeHead(200, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ content: [{ type: 'tool_use', name, input }] }));
+        res.end(JSON.stringify({ stop_reason: 'end_turn', content: [{ type: 'text', text: JSON.stringify(input) }] }));
       });
     });
     await new Promise((r) => fake.listen(0, r));

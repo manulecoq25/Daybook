@@ -110,7 +110,7 @@ with sync_playwright() as pw:
     def notes_sync():
         lap.goto(BASE + '#notes'); lap.click('.nq [data-act=newNote][data-k=idea]')
         lap.fill('#nt-title', 'Audiobooks for Itanva'); lap.fill('#nt-body', 'Synced text and audio'); lap.wait_for_timeout(900); lap.click('[data-act=ntClose]')
-        ph.goto(BASE + '#notes'); has(ph, 'Audiobooks for Itanva', 6000)
+        ph.goto(BASE + '#notes'); ph.click('[data-act=nf][data-k=idea]'); has(ph, 'Audiobooks for Itanva', 6000)
     t('Notes: an idea written on the laptop shows on the phone', notes_sync)
 
     def no_overflow():

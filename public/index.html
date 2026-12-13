@@ -509,6 +509,17 @@ dialog h3{font-size:1rem;margin:var(--s5) 0 var(--s2)}
 .dm:hover .dl,.dm:focus-visible .dl{overflow:visible;z-index:2;background:var(--raised);padding:0 4px;border-radius:4px}
 .later{position:absolute;right:0;top:50%;transform:translateY(-50%);font-size:.78rem;font-weight:700;color:var(--text-muted)}
 .rml{display:flex;align-items:center;gap:var(--s2)}.rml .mst{flex:1;margin:var(--s1) 0}.rml.late .mst{border-color:var(--danger)}
+.ncols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s5);align-items:start}
+.ncol .sh h2{display:flex;align-items:center;gap:var(--s2)}.ncol .sh h2 svg{width:20px;height:20px;color:var(--text-muted)}
+.ncols .ngrid{grid-template-columns:minmax(0,1fr)}
+.ntslots{display:flex;gap:var(--s1);flex:1;min-width:0;overflow-x:auto}
+.ntslots button{display:flex;align-items:center;gap:var(--s2);min-width:0;flex:1 1 0;max-width:220px;min-height:44px;padding:4px var(--s3);border:1px solid var(--line);border-radius:var(--r2);background:var(--surface);color:var(--text-muted);text-align:left}
+.ntslots button>span{display:flex;flex-direction:column;min-width:0;line-height:1.15}
+.ntslots b{font-size:.82rem;color:var(--text)}.ntslots .st{font-size:.76rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ntslots button.has .st{color:var(--text)}
+.ntslots button[aria-selected="true"]{border-color:var(--accent);background:var(--accent-soft);color:var(--text)}
+.ntslots svg{width:18px;height:18px;flex:none}
+@media(max-width:520px){.ntslots button{padding:4px var(--s2);gap:6px}.ntslots svg{display:none}}
 .mroad{position:relative;padding:var(--s2) var(--s3) var(--s2) calc(var(--s3) + 16px);border-radius:var(--r2);background:var(--accent-soft)}
 .mroad .dia{position:absolute;left:var(--s3);top:calc(var(--s2) + 6px);background:var(--accent)}
 .mdoc{display:flex;align-items:center;gap:var(--s3);margin-top:var(--s1);padding:var(--s3);border:1px solid var(--line);border-radius:var(--r2);background:var(--raised);text-align:left;max-width:360px;width:100%}
@@ -635,7 +646,7 @@ dialog.full form{display:flex;flex-direction:column;height:100%;padding:0}
 <dialog id="nt" class="full" aria-label="Note"><form id="ntf">
   <div class="nthead">
     <button class="iconbtn" type="button" data-act="ntClose" aria-label="Done"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
-    <div class="seg" id="nt-kind" role="group" aria-label="Kind of note"><button type="button" data-k="note">Note</button><button type="button" data-k="journal">Journal</button><button type="button" data-k="idea">Idea</button></div>
+    <div class="ntslots" id="nt-slots" role="tablist" aria-label="Open drafts"></div>
     <button class="iconbtn" type="button" id="nt-pin" aria-pressed="false" aria-label="Pin note"><svg class="i" viewBox="0 0 24 24"><path d="M9 4h6l-1 6 4 3v2H6v-2l4-3z"/><path d="M12 15v5"/></svg></button>
   </div>
   <input id="nt-title" placeholder="Title" aria-label="Title" autocomplete="off">
@@ -704,7 +715,7 @@ const DATES={en:{DN:['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],DF:['Sunday','Mo
 let LANG='en',DN=DATES.en.DN,DF=DATES.en.DF,MN=DATES.en.MN,MF=DATES.en.MF;
 /* L('English','Français'): the text in the app's language. t() translates the fixed words of the page. */
 const L=(en,fr)=>LANG==='fr'?fr:en;
-const FR={"New task": "Nouvelle tâche", "Views": "Vues", "Search tasks and notes": "Chercher tâches et notes", "Search tasks and notes (press /)": "Chercher tâches et notes (touche /)", "Search": "Chercher", "Reminders and settings": "Rappels et réglages", "Close": "Fermer", "What needs doing?": "Qu’y a-t-il à faire ?", "Add": "Ajouter", "Paste notes": "Coller des notes", "Task details": "Détails de la tâche", "Typing shortcuts": "Raccourcis de saisie", "project": "projet", "high, urgent": "haute, urgente", "fri": "vendredi", "a day or date": "un jour ou une date", "in 3d": "dans 3j", "next week": "semaine prochaine", "relative dates": "dates relatives", "time": "heure", "reminder": "rappel", "weekdays": "jours ouvrés", "every wed": "chaque mercredi", "repeats": "répétition", "waiting on someone": "en attente de quelqu’un", "Edit task": "Modifier la tâche", "Task": "Tâche", "Time": "Heure", "Project": "Projet", "Priority": "Priorité", "Normal": "Normale", "High": "Haute", "Urgent": "Urgente", "Checklist": "Étapes", "Add a step and press Enter": "Ajoutez une étape puis Entrée", "Add a checklist step": "Ajouter une étape", "Repeat, reminder, waiting and notes": "Répétition, rappel, attente et notes", "Remind me": "Me rappeler", "Default": "Par défaut", "At the time": "À l’heure", "15 min before": "15 min avant", "1 hour before": "1 heure avant", "Morning of the day": "Le matin même", "No reminder": "Pas de rappel", "Repeats": "Répétition", "Does not repeat": "Ne se répète pas", "Every day": "Tous les jours", "Weekdays": "Jours ouvrés", "Weekly": "Chaque semaine", "Every 2 weeks": "Toutes les 2 semaines", "Monthly": "Chaque mois", "On": "Les jours", "Day of month": "Jour du mois", "Waiting on (person or company)": "En attente de (personne ou entreprise)", "Leave empty if it’s on you": "Laissez vide si c’est à vous", "Delete": "Supprimer", "Cancel": "Annuler", "Save": "Enregistrer", "Name": "Nom", "Colour": "Couleur", "Next milestone": "Prochaine étape clé", "Platform launch": "Lancement de la plateforme", "Milestone date": "Date de l’étape clé", "Contract stage": "Étape du contrat", "Archive (hide from lists)": "Archiver (masquer des listes)", "Delete project": "Supprimer le projet", "Save project": "Enregistrer le projet", "Turn notes into tasks": "Transformer des notes en tâches", "Paste meeting notes, a WhatsApp message or a messy list. Claude splits it into tasks with projects, dates and follow-ups, and you tick the ones to keep.": "Collez des notes de réunion, un message WhatsApp ou une liste en vrac. Claude en fait des tâches avec projets, dates et relances, et vous cochez celles à garder.", "Sort into tasks": "Trier en tâches", "Add ticked tasks": "Ajouter les tâches cochées", "Done": "Terminé", "Kind of note": "Type de note", "Idea": "Idée", "Pin note": "Épingler la note", "Title": "Titre", "Start writing, or tap Dictate and speak.": "Écrivez, ou touchez Dicter et parlez.", "Dictate": "Dicter", "Linked project": "Projet lié", "More for this note": "Plus pour cette note", "AI": "IA", "AI help for this note": "Aide de l’IA pour cette note", "Settings": "Réglages", "Tasks with a time remind me": "Rappel des tâches avec une heure", "Never": "Jamais", "“Morning” reminders at": "Rappels « matin » à", "Daily briefing at": "Point du jour à", "Sound": "Son", "Chime on reminders": "Carillon pour les rappels", "Silent": "Silencieux", "Language": "Langue", "Dictation language": "Langue de dictée", "Same as the app": "Comme l’application", "Notifications on this device": "Notifications sur cet appareil", "Checking…": "Vérification…", "AI assistant": "Assistant IA", "Account and backup": "Compte et sauvegarde", "Download a backup": "Télécharger une sauvegarde", "Import a backup": "Importer une sauvegarde", "Sign out": "Se déconnecter", "Keyboard": "Clavier", "Today’s journal": "Journal du jour", "Today; 2 Week, 3 Month, 4 Projects, 5 Waiting, 6 Review, 7 Notes": "Aujourd’hui ; 2 Semaine, 3 Mois, 4 Projets, 5 En attente, 6 Revue, 7 Notes", "Save settings": "Enregistrer", "Choices": "Choix", "Undo": "Annuler", "Today": "Aujourd’hui", "Calendar": "Calendrier", "Projects": "Projets", "Waiting": "En attente", "Not started": "Pas commencé", "Drafting": "Rédaction", "Review": "Relecture", "Out for signing": "En signature", "Signed": "Signé", "Note": "Note", "Journal": "Journal", "Use": "Utiliser","Team": "Équipe", "Assigned to": "Assignée à", "Shared with the team": "Partagé avec l’équipe","Milestone": "Étape clé","Change password": "Changer le mot de passe"};
+const FR={"New task": "Nouvelle tâche", "Views": "Vues", "Search tasks and notes": "Chercher tâches et notes", "Search tasks and notes (press /)": "Chercher tâches et notes (touche /)", "Search": "Chercher", "Reminders and settings": "Rappels et réglages", "Close": "Fermer", "What needs doing?": "Qu’y a-t-il à faire ?", "Add": "Ajouter", "Paste notes": "Coller des notes", "Task details": "Détails de la tâche", "Typing shortcuts": "Raccourcis de saisie", "project": "projet", "high, urgent": "haute, urgente", "fri": "vendredi", "a day or date": "un jour ou une date", "in 3d": "dans 3j", "next week": "semaine prochaine", "relative dates": "dates relatives", "time": "heure", "reminder": "rappel", "weekdays": "jours ouvrés", "every wed": "chaque mercredi", "repeats": "répétition", "waiting on someone": "en attente de quelqu’un", "Edit task": "Modifier la tâche", "Task": "Tâche", "Time": "Heure", "Project": "Projet", "Priority": "Priorité", "Normal": "Normale", "High": "Haute", "Urgent": "Urgente", "Checklist": "Étapes", "Add a step and press Enter": "Ajoutez une étape puis Entrée", "Add a checklist step": "Ajouter une étape", "Repeat, reminder, waiting and notes": "Répétition, rappel, attente et notes", "Remind me": "Me rappeler", "Default": "Par défaut", "At the time": "À l’heure", "15 min before": "15 min avant", "1 hour before": "1 heure avant", "Morning of the day": "Le matin même", "No reminder": "Pas de rappel", "Repeats": "Répétition", "Does not repeat": "Ne se répète pas", "Every day": "Tous les jours", "Weekdays": "Jours ouvrés", "Weekly": "Chaque semaine", "Every 2 weeks": "Toutes les 2 semaines", "Monthly": "Chaque mois", "On": "Les jours", "Day of month": "Jour du mois", "Waiting on (person or company)": "En attente de (personne ou entreprise)", "Leave empty if it’s on you": "Laissez vide si c’est à vous", "Delete": "Supprimer", "Cancel": "Annuler", "Save": "Enregistrer", "Name": "Nom", "Colour": "Couleur", "Next milestone": "Prochaine étape clé", "Platform launch": "Lancement de la plateforme", "Milestone date": "Date de l’étape clé", "Contract stage": "Étape du contrat", "Archive (hide from lists)": "Archiver (masquer des listes)", "Delete project": "Supprimer le projet", "Save project": "Enregistrer le projet", "Turn notes into tasks": "Transformer des notes en tâches", "Paste meeting notes, a WhatsApp message or a messy list. Claude splits it into tasks with projects, dates and follow-ups, and you tick the ones to keep.": "Collez des notes de réunion, un message WhatsApp ou une liste en vrac. Claude en fait des tâches avec projets, dates et relances, et vous cochez celles à garder.", "Sort into tasks": "Trier en tâches", "Add ticked tasks": "Ajouter les tâches cochées", "Done": "Terminé", "Kind of note": "Type de note", "Idea": "Idée", "Pin note": "Épingler la note", "Title": "Titre", "Start writing, or tap Dictate and speak.": "Écrivez, ou touchez Dicter et parlez.", "Dictate": "Dicter", "Linked project": "Projet lié", "More for this note": "Plus pour cette note", "AI": "IA", "AI help for this note": "Aide de l’IA pour cette note", "Settings": "Réglages", "Tasks with a time remind me": "Rappel des tâches avec une heure", "Never": "Jamais", "“Morning” reminders at": "Rappels « matin » à", "Daily briefing at": "Point du jour à", "Sound": "Son", "Chime on reminders": "Carillon pour les rappels", "Silent": "Silencieux", "Language": "Langue", "Dictation language": "Langue de dictée", "Same as the app": "Comme l’application", "Notifications on this device": "Notifications sur cet appareil", "Checking…": "Vérification…", "AI assistant": "Assistant IA", "Account and backup": "Compte et sauvegarde", "Download a backup": "Télécharger une sauvegarde", "Import a backup": "Importer une sauvegarde", "Sign out": "Se déconnecter", "Keyboard": "Clavier", "Today’s journal": "Journal du jour", "Today; 2 Week, 3 Month, 4 Projects, 5 Waiting, 6 Review, 7 Notes": "Aujourd’hui ; 2 Semaine, 3 Mois, 4 Projets, 5 En attente, 6 Revue, 7 Notes", "Save settings": "Enregistrer", "Choices": "Choix", "Undo": "Annuler", "Today": "Aujourd’hui", "Calendar": "Calendrier", "Projects": "Projets", "Waiting": "En attente", "Not started": "Pas commencé", "Drafting": "Rédaction", "Review": "Relecture", "Out for signing": "En signature", "Signed": "Signé", "Note": "Note", "Journal": "Journal", "Use": "Utiliser","Team": "Équipe", "Assigned to": "Assignée à", "Shared with the team": "Partagé avec l’équipe","Milestone": "Étape clé","Change password": "Changer le mot de passe","Open drafts": "Brouillons ouverts"};
 const tr=s=>LANG==='fr'&&FR[s]||s;
 const plural=(n,one,many)=>(LANG==='fr'?n<=1:n===1)?one:many;
 const fmt=s=>{const d=pd(s);return `${DN[d.getDay()]} ${d.getDate()} ${MN[d.getMonth()]}`};
@@ -732,7 +743,7 @@ let view='today',wk=0,mo=0,selDay=null,openProj=null,q='',editId=null,editPid=nu
 const S=()=>({defRem:'15',morning:'08:00',digest:'07:30',sound:1,...(M.settings||{})});
 
 /* ---------- language ---------- */
-const I18N_SKIP='#main,#nav,#plist,#alerts,#qc,#qp,#pop,#toast,#ai-body,#ai-h,#ai-sub,#bd-out,#s-desk,#s-deskb,#s-acct,#s-ai,#s-team,#e-steps,#e-dow,#p-col,#p-stage,#nt-meta,#nt-live,#nt-lang,#nt-proj,#hd,#sync,#ed-h,#pd-h,script,style';
+const I18N_SKIP='#main,#nav,#plist,#alerts,#qc,#qp,#pop,#toast,#ai-body,#ai-h,#ai-sub,#bd-out,#s-desk,#s-deskb,#s-acct,#s-ai,#s-team,#e-steps,#e-dow,#p-col,#p-stage,#nt-meta,#nt-live,#nt-slots,#nt-lang,#nt-proj,#hd,#sync,#ed-h,#pd-h,script,style';
 const ORIG=new WeakMap();
 function i18nStatic(){
   for(const el of document.body.querySelectorAll('*')){
@@ -1098,17 +1109,26 @@ function ncard(n){const k=KIND[n.kind]||KIND.note,p=P.get(n.proj),tg=noteTags(n)
   const body=(n.title?n.body:(n.body||'').trim().split('\n').slice(1).join('\n'))||'';
   const when=n.kind==='journal'&&n.day?fmt(n.day):rel(iso(new Date(n.upd||n.created||Date.now())));
   return `<button class="ncard" data-act="openNote" data-nid="${esc(n.id)}"><span class="nk">${icon(n.team?'team':k[1])}${n.team?L('Team doc','Doc d’équipe'):kindName(n.kind)}${n.pinned?` ${icon('pin')}<span class="sr">${L('Pinned','Épinglée')}</span>`:''}</span><b>${esc(noteTitle(n))}</b>${body.trim()?`<span class="snip">${esc(body.trim().slice(0,400))}</span>`:''}<span class="nmeta">${esc(when)}${p?`, <span class="sq" style="--c:${col(p.color)}"></span>${esc(p.name)}`:''}${tg.length?', '+tg.slice(0,3).map(t=>'#'+esc(t)).join(' '):''}</span></button>`}
+const notesTab=()=>!narrow()?(noteFilter==='team'?'team':'all'):(noteFilter==='all'?'journal':noteFilter);
 function vNotes(){
   const ns=[...N.values()];
   const tags=[...new Set(ns.flatMap(noteTags))].sort();
-  let shown=ns.filter(n=>(noteFilter==='all'?!n.team:noteFilter==='team'?n.team:n.kind===noteFilter&&!n.team)&&(!noteTag||noteTags(n).includes(noteTag)));
-  shown.sort((a,b)=>(b.pinned?1:0)-(a.pinned?1:0)||(b.upd||b.created||0)-(a.upd||a.created||0));
-  const seg=[['all',L('All','Tout')],['journal','Journal'],['idea',L('Ideas','Idées')],['note','Notes'],...(inTeam()?[['team',L('Team docs','Docs d’équipe')]]:[])].map(([k,n])=>`<button type="button" data-act="nf" data-k="${k}" aria-pressed="${noteFilter===k}">${n}</button>`).join('');
+  const byTag=n=>!noteTag||noteTags(n).includes(noteTag),sortN=a=>a.sort((x,y)=>(y.pinned?1:0)-(x.pinned?1:0)||(y.upd||y.created||0)-(x.upd||x.created||0));
+  const wide=!narrow(),f=notesTab();
+  const COLS=[['journal','Journal','book','data-act="journalToday"',L('Today’s entry','Entrée du jour'),L('A few lines about each day, typed or spoken.','Quelques lignes sur chaque journée, écrites ou dictées.')],
+    ['idea',L('Ideas','Idées'),'bulb','data-act="newNote" data-k="idea"',L('New idea','Nouvelle idée'),L('Ideas that could become projects.','Les idées qui pourraient devenir des projets.')],
+    ['note','Notes','notes','data-act="newNote" data-k="note"',L('New note','Nouvelle note'),L('Meeting notes, plans, anything worth keeping.','Comptes rendus, plans, tout ce qui mérite d’être gardé.')]];
+  const col=([k,h,ic,act,nb,em])=>{const xs=sortN(ns.filter(n=>!n.team&&slotOf(n)===k&&byTag(n)));
+    return `<section class="ncol" data-kind="${k}"><div class="sh"><h2>${icon(ic)} ${h}</h2><span class="mu num">${xs.length}</span><span class="grow"></span><button class="lnk" type="button" ${act}>${icon('plus')}${nb}</button></div>${xs.length?`<div class="ngrid">${xs.map(ncard).join('')}</div>`:`<p class="em">${noteTag?L('Nothing with this tag.','Rien avec ce mot-clé.'):em}</p>`}</section>`};
+  let lists;
+  if(f==='team'){const xs=sortN(ns.filter(n=>n.team&&byTag(n)));lists=xs.length?`<div class="ngrid">${xs.map(ncard).join('')}</div>`:`<p class="em">${L('No team docs yet. Share a note with the team from its ⋯ menu.','Pas encore de document d’équipe. Partagez une note depuis son menu ⋯.')}</p>`}
+  else lists=wide?`<div class="ncols">${COLS.map(col).join('')}</div>`:col(COLS.find(c=>c[0]===f));
+  const seg=(wide?(inTeam()?[['all',L('My notes','Mes notes')],['team',L('Team docs','Docs d’équipe')]]:[]):[['journal','Journal'],['idea',L('Ideas','Idées')],['note','Notes'],...(inTeam()?[['team',L('Team docs','Docs d’équipe')]]:[])]).map(([k,n])=>`<button type="button" data-act="nf" data-k="${k}" aria-pressed="${f===k}">${n}</button>`).join('');
   return `<div class="vh"><div class="seg" role="group" aria-label="${L('Show','Afficher')}">${seg}</div></div>
   <div class="nq"><button class="btn sm p" type="button" data-act="dictate">${icon('mic')} ${L('Dictate','Dicter')}</button><button class="btn sm" type="button" data-act="journalToday">${icon('book')} ${L('Today’s journal','Journal du jour')}</button><button class="btn sm" type="button" data-act="newNote" data-k="idea">${icon('bulb')} ${L('Idea','Idée')}</button><button class="btn sm" type="button" data-act="newNote" data-k="note">${icon('notes')} Note</button></div>
   ${askHTML()}
   ${tags.length?`<div class="tags">${tags.slice(0,20).map(t=>`<button class="chip" type="button" data-act="ntag" data-k="${esc(t)}" aria-pressed="${noteTag===t}">#${esc(t)}</button>`).join('')}</div>`:''}
-  ${shown.length?`<div class="ngrid">${shown.map(ncard).join('')}</div>`:`<p class="em">${ns.length?L('No notes here yet.','Pas encore de note ici.'):L('No notes yet. Capture a thought, an idea that could become a project, or a few lines about your day. Tag with #words to group them.','Pas encore de note. Notez une pensée, une idée qui pourrait devenir un projet, ou quelques lignes sur votre journée. Ajoutez des #mots pour les regrouper.')}</p>`}`;
+  <div class="nlists">${lists}</div>`;
 }
 function vSearch(){
   const k=q.toLowerCase(),r=all().filter(t=>(t.title+' '+(t.notes||'')+' '+(t.wait||'')+' '+((P.get(t.proj)||{}).name||'')+' '+(t.steps||[]).map(s=>s.t).join(' ')).toLowerCase().includes(k)).sort((a,b)=>(a.status==='open'?0:1)-(b.status==='open'?0:1)||sorter(a,b));
@@ -1346,13 +1366,31 @@ $('#e-del').addEventListener('click',()=>{const t=T.get(editId);if(!t)return;del
 /* ---------- notes editor, with dictation ---------- */
 let editNote=null,ntTimer=null,rec=null,recBase='',recFinal='';
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-function ntKindUI(){$('#nt-kind').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.k===editNote.kind)))}
-function ntMeta(){const n=editNote;$('#nt-meta').textContent=(n.team&&inTeam()?L('Shared with ','Partagé avec ')+TM.team.name+(n.by&&n.by!==meId()?L(', by ',', par ')+memberName(n.by):'')+'. ':'')+(n.kind==='journal'&&n.day?fmt(n.day):'')+(n.upd?(n.kind==='journal'&&n.day?', ':'')+L('Saved ','Enregistrée à ')+hm(n.upd):'')}
-function openNote(id,opts={}){
-  const n=id&&N.get(id);editNote=n?{...n}:{id:uid(),kind:opts.kind||'note',title:opts.title||'',body:'',pinned:false,proj:opts.proj||'',day:opts.day||'',created:Date.now(),...(opts.team?{team:true,by:meId()}:{})};
+/* Three slots, one per kind: a journal entry, an idea and a note can all be open at once; switching keeps each draft and cursor. */
+const SLOTS={journal:null,idea:null,note:null};let curSlot='note';
+const slotOf=n=>n.kind==='journal'?'journal':n.kind==='idea'?'idea':'note';
+function stash(){if(!editNote)return;const ta=$('#nt-body');SLOTS[curSlot]={note:ntCollect(),sel:[ta.selectionStart,ta.selectionEnd],scroll:ta.scrollTop}}
+function ntKindUI(){const lab={journal:[L('Journal','Journal'),'book'],idea:[L('Idea','Idée'),'bulb'],note:['Note','notes']};
+  $('#nt-slots').innerHTML=['journal','idea','note'].map(k=>{const sl=k===curSlot?{note:editNote}:SLOTS[k],n=sl&&sl.note,t=n?(n.title||(n.body||'').split('\n')[0]||'').trim().slice(0,28):'';
+    return `<button type="button" role="tab" data-slot="${k}" aria-selected="${k===curSlot}" class="${n?'has':''}">${icon(lab[k][1])}<span><b>${lab[k][0]}</b><span class="st">${n?esc(t||L('Draft','Brouillon')):L('New','Nouveau')}</span></span></button>`}).join('')}
+function loadEditor(n,st){editNote={...n};curSlot=slotOf(editNote);
   $('#nt-title').value=editNote.title||'';$('#nt-body').value=editNote.body||'';
   $('#nt-proj').innerHTML=`<option value="">${L('No project','Sans projet')}</option>`+[...P.values()].filter(p=>!p.arch||p.id===editNote.proj).sort((a,b)=>a.name.localeCompare(b.name)).map(p=>`<option value="${esc(p.id)}" ${p.id===editNote.proj?'selected':''}>${esc(p.name)}</option>`).join('');
   $('#nt-pin').setAttribute('aria-pressed',String(!!editNote.pinned));ntKindUI();ntMeta();$('#nt-live').textContent='';voiceUI();
+  if(st){const ta=$('#nt-body');setTimeout(()=>{ta.focus();try{ta.setSelectionRange(st.sel[0],st.sel[1])}catch(e){}ta.scrollTop=st.scroll||0},20)}}
+function switchSlot(k){if(k===curSlot||!editNote)return;micStop();clearTimeout(ntTimer);ntSave();stash();const sl=SLOTS[k];
+  if(sl){const fresh=N.get(sl.note.id);loadEditor(fresh&&(fresh.upd||0)>(sl.note.upd||0)?{...fresh}:sl.note,sl)}
+  else if(k==='journal')journalToday();else openNote(null,{kind:k})}
+function ntMeta(){const n=editNote;$('#nt-meta').textContent=(n.team&&inTeam()?L('Shared with ','Partagé avec ')+TM.team.name+(n.by&&n.by!==meId()?L(', by ',', par ')+memberName(n.by):'')+'. ':'')+(n.kind==='journal'&&n.day?fmt(n.day):'')+(n.upd?(n.kind==='journal'&&n.day?', ':'')+L('Saved ','Enregistrée à ')+hm(n.upd):'')}
+function openNote(id,opts={}){
+  if($('#nt').open&&editNote){micStop();clearTimeout(ntTimer);ntSave();stash()}
+  const n=id&&N.get(id);
+  // The same note already open in its slot: go back to that draft.
+  if(n){const sl=SLOTS[slotOf(n)];if(sl&&sl.note.id===n.id&&$('#nt').open){loadEditor(sl.note,sl);return}}
+  loadEditor(n?{...n}:{id:uid(),kind:opts.kind||'note',title:opts.title||'',body:'',pinned:false,proj:opts.proj||'',day:opts.day||'',created:Date.now(),...(opts.team?{team:true,by:meId()}:{})});
+  // the slot this note replaces was saved above; an empty one is thrown away
+  const old=SLOTS[curSlot];if(old&&old.note.id!==editNote.id&&!(old.note.title||(old.note.body||'').trim())&&N.has(old.note.id))del('notes',old.note.id);
+  SLOTS[curSlot]=null;ntKindUI();
   if(opts.dictate)micStart();
   if(!$('#nt').open)$('#nt').showModal();
   // Place the cursor, unless the person already tapped into a box (a slow phone can be later than their finger).
@@ -1360,17 +1398,21 @@ function openNote(id,opts={}){
 }
 function ntCollect(){return{...editNote,title:$('#nt-title').value.trim().slice(0,200),body:$('#nt-body').value.slice(0,100000),proj:$('#nt-proj').value}}
 function ntSave(){if(!editNote)return;const n=ntCollect();if(!n.title&&!n.body.trim())return;editNote={...n,upd:Date.now()};save('notes',editNote);ntMeta()}
-function ntSoon(){clearTimeout(ntTimer);ntTimer=setTimeout(ntSave,600)}
+function ntSoon(){clearTimeout(ntTimer);ntTimer=setTimeout(()=>{ntSave();ntKindUI()},600)}
 ['nt-title','nt-body'].forEach(i=>$('#'+i).addEventListener('input',ntSoon));
 $('#nt-proj').addEventListener('change',ntSave);
-$('#nt-kind').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;editNote.kind=b.dataset.k;if(b.dataset.k==='journal'&&!editNote.day)editNote.day=today();ntKindUI();ntSave()});
+$('#nt-slots').addEventListener('click',e=>{const b=e.target.closest('[data-slot]');if(b)switchSlot(b.dataset.slot)});
 $('#nt-pin').addEventListener('click',()=>{editNote.pinned=!editNote.pinned;$('#nt-pin').setAttribute('aria-pressed',String(editNote.pinned));ntSave()});
-function ntClose(){micStop();clearTimeout(ntTimer);if(editNote){const n=ntCollect();if(n.title||n.body.trim())ntSave();else if(N.has(n.id))del('notes',n.id)}editNote=null;if($('#nt').open)$('#nt').close()}
+function ntClose(){micStop();clearTimeout(ntTimer);if(editNote){const n=ntCollect();if(n.title||n.body.trim())ntSave();else if(N.has(n.id))del('notes',n.id)}
+  for(const k of Object.keys(SLOTS)){const sl=SLOTS[k];if(sl&&k!==curSlot&&!(sl.note.title||(sl.note.body||'').trim())&&N.has(sl.note.id))del('notes',sl.note.id);SLOTS[k]=null}
+  editNote=null;if($('#nt').open)$('#nt').close()}
 $('#nt').addEventListener('cancel',e=>{e.preventDefault();ntClose()});
 $('#ntf').addEventListener('submit',e=>e.preventDefault());
 $('#nt-more').addEventListener('click',e=>{if(!editNote)return;
   const sh=inTeam()?[...(editNote.team?[]:[{v:'team',label:L('Share with the team','Partager avec l’équipe')}]),{v:'send',label:L('Send to a conversation…','Envoyer dans une conversation…')}]:[];
-  openChoice(e.currentTarget,L('This note','Cette note'),[...sh,{v:'out',label:L('Share outside Daybook…','Partager hors de Daybook…')},{v:'proj',label:L('Turn into a project','Transformer en projet')},{v:'tasks',label:L('Make tasks from “- ” lines','Créer des tâches depuis les lignes « - »')},{v:'del',html:`<span class="del">${L('Delete note','Supprimer la note')}</span>`}],v=>{if(v==='team')shareNoteToTeam();else if(v==='send')sendNotePick(e.target.closest('button')||$('#nt-more'));else if(v==='out')shareOut(ntCollect());else if(v==='proj')noteToProject();else if(v==='tasks')noteToTasks();else if(v==='del'){const n=ntCollect();editNote=null;micStop();clearTimeout(ntTimer);$('#nt').close();if(N.has(n.id)){del('notes',n.id);toast(L('Note deleted','Note supprimée'),()=>save('notes',n))}}})});
+  openChoice(e.currentTarget,L('This note','Cette note'),[...sh,{v:'out',label:L('Share outside Daybook…','Partager hors de Daybook…')},{v:'proj',label:L('Turn into a project','Transformer en projet')},{v:'tasks',label:L('Make tasks from “- ” lines','Créer des tâches depuis les lignes « - »')},{v:'del',html:`<span class="del">${L('Delete note','Supprimer la note')}</span>`}],v=>{if(v==='team')shareNoteToTeam();else if(v==='send')sendNotePick(e.target.closest('button')||$('#nt-more'));else if(v==='out')shareOut(ntCollect());else if(v==='proj')noteToProject();else if(v==='tasks')noteToTasks();else if(v==='del'){const n=ntCollect();micStop();clearTimeout(ntTimer);const other=['journal','idea','note'].find(k=>k!==curSlot&&SLOTS[k]);SLOTS[curSlot]=null;
+      if(other){const sl=SLOTS[other];SLOTS[other]=null;loadEditor(sl.note,sl);ntKindUI()}else{editNote=null;$('#nt').close()}
+      if(N.has(n.id)){del('notes',n.id);toast(L('Note deleted','Note supprimée'),()=>save('notes',n))}}})});
 function noteToProject(){const n=ntCollect();const name=(n.title||n.body.trim().split('\n')[0]||'').slice(0,60);if(!name){toast(L('Give the note a title first','Donnez d’abord un titre à la note'));return}
   const p={id:uid(),name,color:nextColor(),notes:n.body.slice(0,4000),created:Date.now()};save('projects',p);
   editNote={...n,proj:p.id};save('notes',{...editNote,upd:Date.now()});
@@ -1408,12 +1450,12 @@ $('#nt-mic').addEventListener('click',()=>{if(rec)micStop();else micStart()});
 function journalToday(dictate){const td=today(),j=[...N.values()].find(n=>n.kind==='journal'&&n.day===td);const d=pd(td);
   if(j)openNote(j.id,{dictate});else openNote(null,{kind:'journal',day:td,title:`${DF[d.getDay()]} ${d.getDate()} ${MF[d.getMonth()]}`,dictate})}
 document.addEventListener('click',e=>{const a=e.target.closest('[data-act]');if(!a)return;const act=a.dataset.act;
-  if(act==='newTask'){if(view==='notes'&&a.id==='fab')openNote(null,noteFilter==='team'?{kind:'note',team:true}:{kind:noteFilter==='all'?'note':noteFilter});else if(view==='team'&&a.id==='fab'&&inTeam())newConv();else openAdd()}
+  if(act==='newTask'){if(view==='notes'&&a.id==='fab'){const f=notesTab();if(f==='team')openNote(null,{kind:'note',team:true});else if(f==='journal')journalToday();else openNote(null,{kind:f==='idea'?'idea':'note'})}else if(view==='team'&&a.id==='fab'&&inTeam())newConv();else openAdd()}
   else if(act==='closeAdd')closeAdd();
   else if(act==='openNote')openNote(a.dataset.nid);
   else if(act==='newNote')openNote(null,{kind:a.dataset.k||'note',proj:a.dataset.pid||''});
   else if(act==='journalToday')journalToday();
-  else if(act==='dictate')openNote(null,{kind:noteFilter==='all'?'note':noteFilter,dictate:true});
+  else if(act==='dictate'){const f=notesTab();if(f==='journal')journalToday(true);else openNote(null,{kind:f==='idea'?'idea':'note',dictate:true})}
   else if(act==='ntClose')ntClose();
   else if(act==='nf'){noteFilter=a.dataset.k;render()}
   else if(act==='ntag'){noteTag=noteTag===a.dataset.k?'':a.dataset.k;render()}

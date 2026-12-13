@@ -601,7 +601,37 @@ def _(X):
     p.fill('#sr', 'synced text'); p.wait_for_timeout(100); assert 'Audiobooks' in p.inner_text('#main')
     p.fill('#sr', ''); p.goto(URL + '#notes'); p.wait_for_timeout(100)
     p.click('[data-act=ntag][data-k=retail]'); p.wait_for_timeout(100)
-    txt = p.inner_text('.ngrid'); assert 'Retail agents' in txt and 'Audiobooks' not in txt
+    txt = p.inner_text('.nlists'); assert 'Retail agents' in txt and 'Audiobooks' not in txt
+
+@test('Notes', 'Journal, idea and note open at the same time: each keeps its draft and cursor')
+def _(X):
+    c = X.ctx(); p = X.page(c, MON + 'T09:00:00')
+    p.goto(URL + '#notes'); p.wait_for_selector('.ncols')
+    assert [h.inner_text().split('\n')[0].strip() for h in p.query_selector_all('.ncol .sh h2')] == ['Journal', 'Ideas', 'Notes']
+    p.click('.ncol[data-kind=journal] [data-act=journalToday]'); p.wait_for_selector('#nt[open]')
+    p.click('#nt-body'); p.keyboard.type('Long day with the Moja team.'); p.wait_for_timeout(100)
+    p.click('[data-slot=idea]'); p.wait_for_timeout(100); assert p.input_value('#nt-body') == ''
+    p.fill('#nt-title', 'Audio books'); p.click('#nt-body'); p.keyboard.type('Local voices read the classics')
+    p.click('[data-slot=note]'); p.fill('#nt-title', 'Board prep'); p.click('#nt-body'); p.keyboard.type('- send deck')
+    p.click('[data-slot=journal]'); p.wait_for_timeout(150)
+    assert p.input_value('#nt-body') == 'Long day with the Moja team.'
+    assert p.evaluate("document.activeElement.id") == 'nt-body' and p.evaluate("document.querySelector('#nt-body').selectionStart") == len('Long day with the Moja team.')
+    p.keyboard.type(' Good call.')
+    slots = p.inner_text('#nt-slots'); assert 'Audio books' in slots and 'Board prep' in slots
+    p.click('[data-slot=idea]'); p.wait_for_timeout(100); assert p.input_value('#nt-body') == 'Local voices read the classics'
+    p.click('[data-act=ntClose]'); p.wait_for_timeout(200)
+    N = {n['kind']: n for n in st(p)['N']}
+    assert N['journal']['body'] == 'Long day with the Moja team. Good call.' and N['idea']['title'] == 'Audio books' and N['note']['body'] == '- send deck'
+    assert 'Audio books' in p.inner_text('.ncol[data-kind=idea]') and 'Board prep' in p.inner_text('.ncol[data-kind=note]') and 'Long day' in p.inner_text('.ncol[data-kind=journal]')
+
+@test('Notes', 'Phone: Journal, Ideas and Notes are separate tabs; + starts the right kind')
+def _(X):
+    c = X.ctx(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True); p = X.page(c, MON + 'T09:00:00')
+    p.goto(URL + '#notes'); p.wait_for_selector('[data-act=nf][data-k=idea]')
+    assert p.get_attribute('[data-act=nf][data-k=journal]', 'aria-pressed') == 'true'
+    p.click('[data-act=nf][data-k=idea]'); p.wait_for_timeout(100); p.click('#fab'); p.wait_for_selector('#nt[open]')
+    assert p.get_attribute('[data-slot=idea]', 'aria-selected') == 'true'
+    w = p.evaluate('document.documentElement.scrollWidth'); assert w <= 391, w
 
 # ---------------- AI ----------------
 def note_with(X, body, kind='note', title='', proj=''):

@@ -6,7 +6,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { promisify } = require('util');
-const { Pool } = require('pg');
+const { Pool, Client } = require('pg');
 const webpush = require('web-push');
 const { plan } = require('./reminders');
 
@@ -16,14 +16,33 @@ const openSignup = () => process.env.OPEN_SIGNUP === 'true'; // otherwise only t
 const COLLS = new Set(['tasks', 'projects', 'meta']);
 const scrypt = promisify(crypto.scrypt);
 
-const pool = new Pool({
-  connectionString: process.env.DATABASE_URL,
-  ssl: process.env.DATABASE_SSL === 'true' ? { rejectUnauthorized: false } : false,
-  max: 5
-});
+/* DATABASE_URL points at a Postgres instance. If DATABASE_NAME is set, Daybook keeps its data in a
+   separate database of that name inside the instance, created on first start, so it can share an
+   instance you already pay for without touching that instance's other databases. */
+const DB_NAME = process.env.DATABASE_NAME || '';
+if (DB_NAME && !/^[a-z_][a-z0-9_]{0,40}$/.test(DB_NAME)) throw new Error('DATABASE_NAME must be lowercase letters, digits or _');
+const SSL = process.env.DATABASE_SSL === 'true' ? { rejectUnauthorized: false } : false;
+function dbUrl() {
+  const raw = process.env.DATABASE_URL || '';
+  if (!DB_NAME || !raw) return raw;
+  const m = raw.match(/^(postgres(?:ql)?:\/\/[^/?#]*)(\/[^?#]*)?(.*)$/);
+  if (!m) throw new Error('DATABASE_URL is not a postgres:// address');
+  return m[1] + '/' + DB_NAME + m[3];
+}
+async function ensureDatabase() {
+  if (!DB_NAME) return;
+  const c = new Client({ connectionString: process.env.DATABASE_URL, ssl: SSL });
+  await c.connect();
+  try {
+    const r = await c.query('select 1 from pg_database where datname = $1', [DB_NAME]);
+    if (!r.rowCount) { await c.query(`create database ${DB_NAME}`); console.log('Created database ' + DB_NAME); }
+  } finally { await c.end(); }
+}
+const pool = new Pool({ connectionString: dbUrl(), ssl: SSL, max: 5 });
 const q = (text, params) => pool.query(text, params);
 
 async function migrate() {
+  await ensureDatabase();
   await q(`
     create sequence if not exists rev_seq;
     create table if not exists users (id uuid primary key default gen_random_uuid(), email text unique not null, pass text not null, created_at timestamptz not null default now());

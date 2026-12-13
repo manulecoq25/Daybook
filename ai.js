@@ -1,0 +1,224 @@
+'use strict';
+/* Daybook's AI helpers: tidy dictation, pull out a summary and tasks, draft a project plan, and
+   answer questions across your notes. Uses the Claude API with ANTHROPIC_API_KEY (set in Render,
+   never in the code). Each action forces one tool call, so the answer is always structured JSON. */
+
+const KEY = () => process.env.ANTHROPIC_API_KEY || '';
+const BASE = () => (process.env.ANTHROPIC_BASE_URL || 'https://api.anthropic.com').replace(/\/$/, '');
+const FAST = () => process.env.AI_MODEL_FAST || 'claude-haiku-5-5';
+const SMART = () => process.env.AI_MODEL || 'claude-sonnet-5-5';
+const enabled = () => !!KEY();
+
+const LANGS = { fr: 'French', en: 'English' };
+const str = (v, n) => (typeof v === 'string' ? v : '').slice(0, n);
+const isDate = (s) => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s);
+const isTime = (s) => typeof s === 'string' && /^\d{2}:\d{2}$/.test(s);
+
+const TASK = {
+  type: 'object',
+  properties: {
+    title: { type: 'string', description: 'Short task, starting with a verb' },
+    project: { type: 'string', description: 'Exact existing project name, a short new name, or empty' },
+    due: { type: 'string', description: 'YYYY-MM-DD, or empty when no date is said or clearly implied' },
+    time: { type: 'string', description: 'HH:MM 24h, or empty' },
+    pri: { type: 'integer', enum: [0, 1, 2], description: '0 normal, 1 high, 2 urgent' },
+    wait: { type: 'string', description: 'Person or company we are waiting on, or empty' },
+  },
+  required: ['title'],
+};
+
+const ACTIONS = {
+  clean: {
+    model: FAST,
+    tool: {
+      name: 'tidy_text', description: 'Return the tidied text.',
+      input_schema: { type: 'object', properties: { text: { type: 'string' } }, required: ['text'] },
+    },
+    system: () => `You tidy text that someone dictated or typed in a hurry into their personal notebook.
+Fix punctuation, capitals, spelling and obvious speech-recognition mistakes. Remove filler words (um, euh, ben, like, you know) and accidental repeats.
+Break it into short paragraphs where the topic changes. Keep lines that start with "- " as list lines, and keep #tags exactly.
+Never translate: French stays French, English stays English, mixed stays mixed. Never add ideas, headings or comments, and never drop content.`,
+    user: (b) => `Tidy this text:\n"""${str(b.text, 20000)}"""`,
+    clean: (r) => ({ text: str(r.text, 40000) }),
+  },
+  extract: {
+    model: FAST,
+    tool: {
+      name: 'summary_and_tasks', description: 'Return the summary and the action items.',
+      input_schema: {
+        type: 'object',
+        properties: {
+          summary: { type: 'string', description: 'At most three short sentences' },
+          tasks: { type: 'array', items: TASK },
+        },
+        required: ['summary', 'tasks'],
+      },
+    },
+    system: (b) => `You read a note from a busy founder and manager's notebook and pull out what needs doing.
+Today is ${b.today}. Existing projects: ${JSON.stringify(b.projects || [])}.
+Write the summary and task titles in ${LANGS[b.lang] || 'the same language as the note'}.
+Only include real actions for the note's author: things to do, send, call, decide or chase. Split combined actions. Skip anything already marked done (✓).
+Only set a date, time or priority when the note says or clearly implies it ("tomorrow", "Friday", "by the 20th", "urgent"). Use "wait" when the author is waiting on someone else.`,
+    user: (b) => `Note title: ${str(b.title, 200) || '(none)'}\nNote:\n"""${str(b.text, 20000)}"""`,
+    clean: (r) => ({ summary: str(r.summary, 1200), tasks: cleanTasks(r.tasks) }),
+  },
+  dump: {
+    model: FAST,
+    tool: {
+      name: 'tasks', description: 'Return the tasks.',
+      input_schema: {
+        type: 'object',
+        properties: {
+          tasks: {
+            type: 'array',
+            items: {
+              ...TASK,
+              properties: {
+                ...TASK.properties,
+                rec: { type: 'string', enum: ['', 'daily', 'weekdays', 'weekly', 'biweekly', 'monthly'], description: 'Repeat, only when said' },
+              },
+            },
+          },
+        },
+        required: ['tasks'],
+      },
+    },
+    system: (b) => `You turn messy work notes (meeting notes, a WhatsApp message, a list) into a clean task list for a busy manager.
+Today is ${b.today}. Existing projects: ${JSON.stringify(b.projects || [])}.
+Write task titles in ${LANGS[b.lang] || 'the same language as the notes'}. Only set dates, times, repeats and priority when the notes say or clearly imply them. Split combined items. Skip chit-chat.`,
+    user: (b) => `Notes:\n"""${str(b.text, 12000)}"""`,
+    clean: (r) => ({ tasks: cleanTasks(r.tasks, true) }),
+  },
+  plan: {
+    model: SMART,
+    tool: {
+      name: 'project_plan', description: 'Return the draft project.',
+      input_schema: {
+        type: 'object',
+        properties: {
+          name: { type: 'string', description: 'Project name, 2 to 5 words' },
+          summary: { type: 'string', description: 'What the project is and what done looks like, 2 or 3 sentences' },
+          mile: { type: 'string', description: 'First meaningful milestone' },
+          mdate: { type: 'string', description: 'YYYY-MM-DD for that milestone, realistic' },
+          tasks: { type: 'array', items: TASK, description: '4 to 8 concrete first tasks, in order' },
+        },
+        required: ['name', 'summary', 'tasks'],
+      },
+    },
+    system: (b) => `You help a busy founder in West Africa turn a raw idea into a small, realistic project plan he can start this week.
+Today is ${b.today}. Write everything in ${LANGS[b.lang] || 'the same language as the idea'}.
+Keep it practical and lean: the first milestone should be reachable in 2 to 6 weeks. Tasks must be concrete next actions (call, draft, test, decide), not vague goals.
+Give dates to the first two or three tasks only, spread over the coming days. Don't invent facts about people or numbers that aren't in the idea.`,
+    user: (b) => `Idea title: ${str(b.title, 200) || '(none)'}\nIdea:\n"""${str(b.text, 12000)}"""`,
+    clean: (r) => ({
+      name: str(r.name, 60), summary: str(r.summary, 1500), mile: str(r.mile, 120),
+      mdate: isDate(r.mdate) ? r.mdate : '', tasks: cleanTasks(r.tasks).slice(0, 12),
+    }),
+  },
+  coach: {
+    model: SMART,
+    tool: {
+      name: 'project_review', description: 'Return the progress check and the proposed next steps.',
+      input_schema: {
+        type: 'object',
+        properties: {
+          status: { type: 'string', description: 'Where the project stands, 2 or 3 plain sentences' },
+          risks: { type: 'array', items: { type: 'string' }, description: 'Up to 3 risks or blockers, one short line each' },
+          tasks: {
+            type: 'array', description: '3 to 7 next steps in order, including meetings when they would move things',
+            items: { ...TASK, properties: { ...TASK.properties, meeting: { type: 'boolean', description: 'true for a meeting or call to put in the agenda' } } },
+          },
+        },
+        required: ['status', 'tasks'],
+      },
+    },
+    system: (b) => `You are a seasoned project manager working alongside a busy founder in West Africa. You keep projects moving with small, concrete steps.
+Today is ${b.today}. Write in ${LANGS[b.lang] || 'the language of the project'}.
+Read the project, its tasks and notes. Judge progress honestly: what is done, what is late, what is stuck waiting on others, and whether the milestone is realistic.
+Then propose the next steps: concrete tasks with realistic dates over the next two weeks, chases for people who owe something, and meetings or calls when a decision or alignment is needed (set meeting true, give a date and a time in working hours, avoid weekends).
+Don't repeat tasks that already exist. Don't invent facts, names or numbers that aren't in the project.`,
+    user: (b) => `Project:\n"""${str(b.text, 30000)}"""`,
+    clean: (r) => ({
+      status: str(r.status, 1500), risks: (Array.isArray(r.risks) ? r.risks : []).filter((x) => typeof x === 'string').slice(0, 3).map((x) => x.slice(0, 200)),
+      tasks: cleanTasks(r.tasks, false, true).slice(0, 10),
+    }),
+  },
+  ask: {
+    model: SMART,
+    tool: {
+      name: 'answer', description: 'Return the answer and the notes it relies on.',
+      input_schema: {
+        type: 'object',
+        properties: {
+          answer: { type: 'string', description: 'Direct answer, short paragraphs or "- " lines' },
+          notes: { type: 'array', items: { type: 'string' }, description: 'ids of the notes the answer uses, most useful first' },
+        },
+        required: ['answer', 'notes'],
+      },
+    },
+    system: (b) => `You answer questions about the user's own notebook: journal entries, ideas and notes. Today is ${b.today}.
+Answer only from the notes given. If they don't hold the answer, say so plainly. Be brief and concrete, and mention dates when they help.
+Reply in ${LANGS[b.lang] || 'the language of the question'}. List the ids of the notes you used.`,
+    user: (b) => `My notes:\n${b.context}\n\nQuestion: ${str(b.question, 1000)}`,
+    clean: (r, b) => ({ answer: str(r.answer, 6000), notes: (Array.isArray(r.notes) ? r.notes : []).filter((id) => b.ids.has(id)).slice(0, 8) }),
+  },
+};
+
+function cleanTasks(list, withRec, withMeet) {
+  return (Array.isArray(list) ? list : []).filter((x) => x && typeof x.title === 'string' && x.title.trim()).slice(0, 40).map((x) => ({
+    title: x.title.trim().slice(0, 300), project: str(x.project, 60).trim(), due: isDate(x.due) ? x.due : '',
+    time: isTime(x.time) ? x.time : '', pri: [0, 1, 2].includes(x.pri) ? x.pri : 0, wait: str(x.wait, 80).trim(),
+    ...(withMeet && x.meeting === true ? { meet: true } : {}),
+    ...(withRec && ['daily', 'weekdays', 'weekly', 'biweekly', 'monthly'].includes(x.rec) ? { rec: x.rec } : {}),
+  }));
+}
+
+/* The notes sent with a question: newest first, about 60,000 characters at most. */
+function notesContext(notes, projects) {
+  const names = new Map(projects.map((p) => [p.id, p.name]));
+  const ids = new Set();
+  let out = '', left = 60000;
+  for (const n of notes) {
+    const date = n.day || (n.upd ? new Date(n.upd).toISOString().slice(0, 10) : '');
+    const head = `<note id="${n.id}" kind="${n.kind || 'note'}" date="${date}"${names.get(n.proj) ? ` project="${String(names.get(n.proj)).replace(/"/g, "'")}"` : ''}>`;
+    const body = `${n.title ? n.title + '\n' : ''}${String(n.body || '').slice(0, 6000)}`;
+    const piece = `${head}\n${body}\n</note>\n`;
+    if (piece.length > left) break;
+    out += piece; left -= piece.length; ids.add(n.id);
+  }
+  return { context: out || '(no notes yet)', ids };
+}
+
+async function run(action, b) {
+  const a = ACTIONS[action];
+  if (!a) throw Object.assign(new Error('Unknown action'), { code: 400 });
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 60000);
+  let r;
+  try {
+    r = await fetch(BASE() + '/v1/messages', {
+      method: 'POST', signal: ctrl.signal,
+      headers: { 'content-type': 'application/json', 'x-api-key': KEY(), 'anthropic-version': '2023-06-01' },
+      body: JSON.stringify({
+        model: a.model(), max_tokens: 4000, system: a.system(b),
+        tools: [a.tool], tool_choice: { type: 'tool', name: a.tool.name },
+        messages: [{ role: 'user', content: a.user(b) }],
+      }),
+    });
+  } catch (e) {
+    throw Object.assign(new Error('The AI service didn’t answer. Try again.'), { code: 502 });
+  } finally { clearTimeout(timer); }
+  if (!r.ok) {
+    const detail = await r.text().catch(() => '');
+    console.error('AI', r.status, detail.slice(0, 300));
+    const msg = r.status === 401 ? 'The AI key in Render isn’t valid.' : r.status === 429 ? 'The AI is busy. Try again in a minute.'
+      : r.status === 400 && /credit/i.test(detail) ? 'The AI account has no credit left.' : 'The AI couldn’t do that right now.';
+    throw Object.assign(new Error(msg), { code: 502 });
+  }
+  const data = await r.json();
+  const use = (data.content || []).find((c) => c.type === 'tool_use');
+  if (!use || !use.input) throw Object.assign(new Error('The AI gave an empty answer. Try again.'), { code: 502 });
+  return a.clean(use.input, b);
+}
+
+module.exports = { enabled, run, notesContext, cleanTasks, ACTIONS };

@@ -41,13 +41,37 @@ def T(id, title, **k):
 
 BASE_P = {'p-moja': {'id': 'p-moja', 'name': 'Moja', 'color': '#00798c'}, 'p-bp': {'id': 'p-bp', 'name': 'BetPawa', 'color': '#2f8f5b', 'stage': 'sign'}}
 
+AI_FAKE = {
+    'dump': {'tasks': [{'title': 'Send revised contract to Moja', 'project': 'Moja', 'pri': 2, 'due': '2026-12-16', 'time': '10:00', 'wait': ''},
+                       {'title': 'Chase BetPawa signature', 'project': '', 'pri': 1, 'due': '', 'time': '', 'wait': 'BetPawa'}]},
+    'clean': {'text': 'Bonjour à tous. Voici le plan pour la semaine.'},
+    'extract': {'summary': 'Point sur Moja et le contrat.', 'tasks': [{'title': 'Appeler Moja', 'project': 'Moja', 'pri': 1, 'due': '2026-12-16', 'time': '', 'wait': ''}]},
+    'plan': {'name': 'Audio Itanva', 'summary': 'Livres audio pour Itanva.', 'mile': 'Prototype', 'mdate': '2027-01-10',
+             'tasks': [{'title': 'Write the one-page spec', 'project': '', 'pri': 0, 'due': '2026-12-15', 'time': '', 'wait': ''},
+                       {'title': 'Find a narrator', 'project': '', 'pri': 0, 'due': '', 'time': '', 'wait': ''}]},
+    'coach': {'status': 'Moving, but the contract is stuck.', 'risks': ['BetPawa is slow to sign'],
+              'tasks': [{'title': 'Kick-off call with Moja', 'project': '', 'pri': 0, 'due': '2026-12-17', 'time': '10:00', 'wait': '', 'meet': True},
+                        {'title': 'Send the meeting recap', 'project': '', 'pri': 0, 'due': '2026-12-17', 'time': '', 'wait': ''}]},
+    'ask': {'answer': 'You noted an audiobook idea for Itanva.', 'notes': ['a']},
+}
+
 class Ctx:
     def __init__(s, pw):
         s.b = pw.chromium.launch()
         s.errors = []
+        s.ai_calls = []
+        s.ai_on = True
     def ctx(s, **kw):
         c = s.b.new_context(timezone_id=TZ, viewport=kw.pop('viewport', {'width': 1280, 'height': 900}), **kw)
         c.add_init_script(FAKE)
+        def ai(route):
+            r = route.request
+            if r.url.endswith('/api/ai/status'):
+                return route.fulfill(status=200, content_type='application/json', body=json.dumps({'enabled': s.ai_on}))
+            b = r.post_data_json or {}
+            s.ai_calls.append(b)
+            route.fulfill(status=200, content_type='application/json', body=json.dumps(AI_FAKE.get(b.get('action'), {})))
+        c.route('**/api/ai**', ai)
         return c
     def page(s, c, at, tasks=None, projects=None, meta=None, fresh=True):
         p = c.new_page()
@@ -122,7 +146,7 @@ def _(X):
 @test('Capture', 'Paste notes → Claude → tasks added')
 def _(X):
     c = X.ctx(); p = X.page(c, MON + 'T09:00:00')
-    p.click('#dumpBtn'); p.fill('#bd-in', 'need to send moja the revised contract wed 10am; betpawa still owes us the signature')
+    p.wait_for_selector('#dumpBtn', state='visible'); p.click('#dumpBtn'); p.fill('#bd-in', 'need to send moja the revised contract wed 10am; betpawa still owes us the signature')
     p.click('#bd-go'); p.wait_for_selector('#bd-out li input')
     assert p.locator('#bd-out li').count() == 2
     p.click('#bd-add'); p.wait_for_timeout(200)
@@ -570,12 +594,131 @@ def _(X):
     p.click('[data-act=ntag][data-k=retail]'); p.wait_for_timeout(100)
     txt = p.inner_text('.ngrid'); assert 'Retail agents' in txt and 'Audiobooks' not in txt
 
+# ---------------- AI ----------------
+def note_with(X, body, kind='note', title='', proj=''):
+    c = X.ctx(); p = X.page(c, MON + 'T09:00:00')
+    p.goto(URL + '#notes'); p.wait_for_selector('#ask-q')
+    p.click('.nq [data-act=newNote][data-k=%s]' % kind)
+    if title: p.fill('#nt-title', title)
+    p.fill('#nt-body', body)
+    if proj: p.select_option('#nt-proj', proj)
+    p.wait_for_timeout(700)
+    return p
+
+def ai_menu(p, label):
+    p.click('#nt-ai'); p.click('#pop button:has-text("%s")' % label); p.wait_for_selector('#ai-ok:not([hidden])')
+
+@test('AI', 'Tidy up dictation: preview, replace, undo')
+def _(X):
+    p = note_with(X, 'euh bonjour a tous voici le plan pour la semaine')
+    ai_menu(p, 'Tidy up the text')
+    assert 'Bonjour à tous' in p.input_value('#ai-text')
+    p.click('#ai-ok'); p.wait_for_timeout(200)
+    assert p.input_value('#nt-body').startswith('Bonjour à tous.')
+    p.click('#tu'); p.wait_for_timeout(200)
+    assert p.input_value('#nt-body').startswith('euh bonjour')
+
+@test('AI', 'Summary and tasks: summary on top, ticked task added to its project')
+def _(X):
+    p = note_with(X, 'Réunion avec Moja, il faut les rappeler mercredi.')
+    ai_menu(p, 'Summary and tasks')
+    p.click('#ai-ok'); p.wait_for_timeout(250)
+    assert p.input_value('#nt-body').startswith('Summary: Point sur Moja')
+    t = next(t for t in st(p)['T'] if t['title'] == 'Appeler Moja')
+    assert t['proj'] == 'p-moja' and t['due'] == '2026-12-16' and t['pri'] == 1
+
+@test('AI', 'Idea → project plan: project, first tasks and link to the note')
+def _(X):
+    p = note_with(X, 'Audiobooks for Itanva, read by local voices', kind='idea', title='Audiobooks')
+    ai_menu(p, 'Turn into a project plan')
+    p.fill('#ai-name', 'Itanva Audio'); p.uncheck('#ai-t-1')
+    p.click('#ai-ok'); p.wait_for_timeout(250)
+    pr = next(x for x in st(p)['P'] if x['name'] == 'Itanva Audio')
+    assert pr['mile'] == 'Prototype' and pr['mdate'] == '2027-01-10'
+    ts = [t for t in st(p)['T'] if t['proj'] == pr['id']]
+    assert [t['title'] for t in ts] == ['Write the one-page spec']
+    assert p.input_value('#nt-proj') == pr['id']
+
+@test('AI', 'AI project manager: progress check, meeting lands in the calendar')
+def _(X):
+    c = X.ctx(); p = X.page(c, MON + 'T09:00:00', tasks={'a': T('a', 'Draft contract', proj='p-moja', due='2026-12-10')})
+    p.goto(URL + '#projects'); p.click('[data-act=proj][data-pid=p-moja]')
+    p.click('[data-act=coach]'); p.wait_for_selector('#ai-ok:not([hidden])')
+    assert 'stuck' in p.inner_text('#ai-body') and 'BetPawa is slow' in p.inner_text('#ai-body')
+    call = X.ai_calls[-1]; assert call['action'] == 'coach' and 'LATE, was due 2026-12-10' in call['text']
+    p.click('#ai-ok'); p.wait_for_timeout(250)
+    m = next(t for t in st(p)['T'] if t['title'] == 'Kick-off call with Moja')
+    assert m['meet'] and m['time'] == '10:00' and m['due'] == '2026-12-17' and m['proj'] == 'p-moja'
+    p.goto(URL + '#week'); p.wait_for_timeout(150)
+    assert 'Kick-off call' in p.inner_text('#main') and 'Meeting' in p.inner_text('#main')
+
+@test('AI', 'Ask your notes: answer with the notes it used')
+def _(X):
+    c = X.ctx(); p = X.page(c, MON + 'T09:00:00')
+    p.evaluate("""()=>{const s=JSON.parse(localStorage.getItem('__fakedb'));s.notes={a:{id:'a',kind:'idea',title:'Audiobooks',body:'Itanva audio',upd:2}};localStorage.setItem('__fakedb',JSON.stringify(s))}""")
+    p.reload(); p.wait_for_function("()=>__daybook.state().mode==='db'")
+    p.goto(URL + '#notes'); p.fill('#ask-q', 'what ideas for Itanva?'); p.press('#ask-q', 'Enter')
+    p.wait_for_selector('.answer .ans')
+    assert 'audiobook idea' in p.inner_text('.answer') and 'Audiobooks' in p.inner_text('.answer .ngrid')
+    assert X.ai_calls[-1]['question'] == 'what ideas for Itanva?'
+
+@test('AI', 'With no AI key on the server, AI buttons stay hidden')
+def _(X):
+    X.ai_on = False
+    try:
+        c = X.ctx(); p = X.page(c, MON + 'T09:00:00')
+        p.goto(URL + '#notes'); p.wait_for_timeout(200)
+        assert p.locator('#ask-q').count() == 0 and not p.is_visible('#dumpBtn')
+        p.click('.nq [data-act=newNote][data-k=note]'); assert not p.is_visible('#nt-ai')
+    finally:
+        X.ai_on = True
+
+# ---------------- Language ----------------
+FR_META = {'settings': {'id': 'settings', 'defRem': '15', 'morning': '08:00', 'digest': 'off', 'sound': 0, 'lang': 'fr'}}
+
+@test('Language', 'Switch to French in Settings: menus, headings and dates follow')
+def _(X):
+    c = X.ctx(); p = X.page(c, MON + 'T09:00:00')
+    p.click('#gear'); p.select_option('#s-lang', 'fr'); p.click('#stf button[type=submit]'); p.wait_for_timeout(200)
+    assert p.inner_text('#hd') == 'Lundi 14 décembre'
+    nav = p.inner_text('#nav'); assert 'Aujourd’hui' in nav and 'Projets' in nav
+    assert p.get_attribute('#qa', 'placeholder') == 'Qu’y a-t-il à faire ?' and p.evaluate('document.documentElement.lang') == 'fr'
+    p.click('#gear'); p.select_option('#s-lang', 'en'); p.click('#stf button[type=submit]'); p.wait_for_timeout(200)
+    assert p.get_attribute('#qa', 'placeholder') == 'What needs doing?' and 'Today' in p.inner_text('#nav')
+
+@test('Language', 'French quick-add: demain, dans 3 jours, la semaine prochaine, chaque lundi')
+def _(X):
+    c = X.ctx(); p = X.page(c, MON + 'T09:00:00', meta=FR_META)
+    cases = {'Appeler Moja demain @10h': ('Appeler Moja', '2026-12-15'), 'Payer loyer dans 3 jours': ('Payer loyer', '2026-12-17'),
+             'Bilan la semaine prochaine': ('Bilan', '2026-12-21'), 'Point équipe chaque lundi': ('Point équipe', '2026-12-14'),
+             'Tester le jeu vendredi': ('Tester le jeu', '2026-12-18')}
+    for txt, (title, due) in cases.items():
+        o = p.evaluate('s=>__daybook.parse(s)', txt)
+        assert o['title'] == title and o['due'] == due, (txt, o)
+    assert p.evaluate("__daybook.parse('Point équipe chaque lundi').rec.dow[0]") == 1
+    assert p.evaluate("__daybook.parse('Appeler Moja demain @10h').time") == '10:00'
+
+@test('Language', 'FR/EN button beside Dictate switches the dictation language')
+def _(X):
+    c = X.ctx(); p = X.page(c, MON + 'T09:00:00')
+    p.goto(URL + '#notes'); p.click('.nq [data-act=newNote][data-k=note]')
+    assert p.inner_text('#nt-lang') == 'EN'
+    p.click('#nt-lang'); p.wait_for_timeout(100); assert p.inner_text('#nt-lang') == 'FR'
+    p.click('#nt-mic'); p.wait_for_timeout(300); assert p.evaluate('window.__srLang') == 'fr-FR'
+    p.click('#nt-lang'); p.wait_for_timeout(500); assert p.inner_text('#nt-lang') == 'EN'
+
+@test('Language', 'AI answers in the app’s language')
+def _(X):
+    c = X.ctx(); p = X.page(c, MON + 'T09:00:00', meta=FR_META)
+    p.goto(URL + '#notes'); p.fill('#ask-q', 'mes idées ?'); p.press('#ask-q', 'Enter'); p.wait_for_selector('.answer .ans')
+    assert X.ai_calls[-1]['lang'] == 'fr' and 'Effacer' in p.inner_text('.answer')
+
 
 def main():
     res = []
     with sync_playwright() as pw:
         X = Ctx(pw)
-        for cat, name, fn in TESTS:
+        for cat, name, fn in sorted(TESTS, key=lambda x: x[1].startswith('No script errors')):
             if name.startswith('No script errors'):
                 pass
             try:
@@ -584,7 +727,7 @@ def main():
                 msg = (str(e) or e.__class__.__name__).split('\n')[0][:240]
                 res.append((cat, name, False, msg))
         X.b.close()
-    WEIGHTS = {'Capture': 15, 'Planning': 15, 'Recurrence': 10, 'Follow-ups': 10, 'Notifications': 15, 'Sync': 10, 'Notes': 15, 'Mobile & quality': 10}
+    WEIGHTS = {'Capture': 12, 'Planning': 12, 'Recurrence': 8, 'Follow-ups': 8, 'Notifications': 12, 'Sync': 8, 'Notes': 12, 'AI': 10, 'Language': 8, 'Mobile & quality': 10}
     total = 0
     out = {'categories': {}, 'tests': []}
     for cat, w in WEIGHTS.items():

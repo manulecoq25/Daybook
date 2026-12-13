@@ -63,6 +63,13 @@ t('daily briefing once, in the hour after its time', () => {
   assert.strictEqual(plan(tasks, s, TZ, at('2026-12-14T06:40:00Z'), new Set([out[0].key])).length, 0);
   assert.strictEqual(plan(tasks, s, TZ, at('2026-12-14T08:00:00Z'), new Set()).length, 0);
 });
+t('in French, reminders and the briefing are in French', () => {
+  const tasks = [task(), task({ id: 'b', due: '2026-12-10', time: '' })];
+  const out = plan(tasks, { digest: '07:30', defRem: 'off', lang: 'fr' }, TZ, at('2026-12-14T06:31:00Z'), new Set());
+  assert.strictEqual(out[0].title, 'Votre journée');
+  assert.strictEqual(out[0].body, '1 tâche aujourd’hui, 1 en retard. D’abord : Board call.');
+  assert.match(plan([task()], { lang: 'fr' }, TZ, at('2026-12-14T08:45:30Z'), new Set())[0].body, /^À /);
+});
 t('unknown time zone falls back to UTC instead of crashing', () => {
   assert.strictEqual(plan([task()], {}, 'Not/AZone', at('2026-12-14T09:45:30Z'), new Set()).length, 1);
 });

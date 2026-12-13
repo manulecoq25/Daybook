@@ -154,6 +154,49 @@ function client(ip) {
     const font = await fetch(base + '/fonts/young-serif-latin-400-normal.woff2'); assert.match(font.headers.get('cache-control'), /max-age/);
     for (const p of ['/../server.js', '/%2e%2e/server.js', '/..%2fpackage.json']) assert.notStrictEqual((await fetch(base + p)).status, 200, p);
   });
+  await t('AI: off without a key, on with one; every action returns checked JSON', async () => {
+    delete process.env.ANTHROPIC_API_KEY;
+    assert.strictEqual((await A('/api/ai/status')).body.enabled, false);
+    assert.strictEqual((await A('/api/ai', { method: 'POST', body: { action: 'clean', text: 'x' } })).status, 503);
+    const seen = [];
+    const fake = http.createServer((req, res) => {
+      let b = ''; req.on('data', (c) => { b += c; }); req.on('end', () => {
+        const j = JSON.parse(b); seen.push({ key: req.headers['x-api-key'], body: j });
+        const name = j.tool_choice.name;
+        const input = {
+          tidy_text: { text: 'Bonjour.' },
+          summary_and_tasks: { summary: 'S', tasks: [{ title: 'Call Moja', due: '2026-12-16', pri: 5 }, { title: '' }] },
+          project_review: { status: 'ok', risks: ['r'], tasks: [{ title: 'Kick-off', due: '2026-12-17', time: '10:00', meeting: true }] },
+          answer: { answer: 'From your notes.', notes: ['n1', 'not-mine'] },
+        }[name] || {};
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ content: [{ type: 'tool_use', name, input }] }));
+      });
+    });
+    await new Promise((r) => fake.listen(0, r));
+    process.env.ANTHROPIC_API_KEY = 'test-key';
+    process.env.ANTHROPIC_BASE_URL = 'http://127.0.0.1:' + fake.address().port;
+    try {
+      assert.strictEqual((await A('/api/ai/status')).body.enabled, true);
+      assert.strictEqual((await anon('/api/ai', { method: 'POST', body: { action: 'clean', text: 'x' } })).status, 401);
+      assert.strictEqual((await A('/api/ai', { method: 'POST', body: { action: 'constructor', text: 'x' } })).status, 400);
+      const c = await A('/api/ai', { method: 'POST', body: { action: 'clean', text: 'euh bonjour', lang: 'fr' } });
+      assert.strictEqual(c.body.text, 'Bonjour.');
+      assert.strictEqual(seen[0].key, 'test-key'); assert.match(seen[0].body.system, /Never translate/);
+      const x = await A('/api/ai', { method: 'POST', body: { action: 'extract', text: 'call moja wed', lang: 'en', today: '2026-12-14', projects: ['Moja'] } });
+      assert.deepStrictEqual(x.body.tasks.map((t) => [t.title, t.due, t.pri]), [['Call Moja', '2026-12-16', 0]]);
+      assert.match(seen[1].body.system, /Today is 2026-12-14/); assert.match(seen[1].body.system, /English/);
+      const k = await A('/api/ai', { method: 'POST', body: { action: 'coach', text: 'Name: Moja' } });
+      assert.strictEqual(k.body.tasks[0].meet, true); assert.strictEqual(k.body.tasks[0].time, '10:00');
+      await A('/api/ops', { method: 'POST', body: { ops: [{ t: 'set', c: 'notes', id: 'n1', data: { id: 'n1', title: 'Audiobooks', body: 'Itanva audio', upd: 5 } }] } });
+      const q = await A('/api/ai', { method: 'POST', body: { action: 'ask', question: 'ideas?' } });
+      assert.deepStrictEqual(q.body.notes, ['n1']); // ids not in your notes are dropped
+      assert.match(seen[3].body.messages[0].content, /Itanva audio/);
+      assert.strictEqual((await A('/api/ai', { method: 'POST', body: { action: 'clean', text: '   ' } })).status, 400);
+    } finally {
+      fake.close(); delete process.env.ANTHROPIC_API_KEY; delete process.env.ANTHROPIC_BASE_URL;
+    }
+  });
   await t('sign out ends the session', async () => {
     assert.strictEqual((await A('/api/logout', { method: 'POST' })).status, 200);
     assert.strictEqual((await A('/api/me')).status, 401);

@@ -9,6 +9,7 @@ const { promisify } = require('util');
 const { Pool, Client } = require('pg');
 const webpush = require('web-push');
 const { plan } = require('./reminders');
+const ai = require('./ai');
 
 const PORT = Number(process.env.PORT) || 3000;
 const PUB = path.join(__dirname, 'public');
@@ -170,6 +171,14 @@ async function remindersLocked(lock, now) {
   }
 }
 
+/* AI: at most 120 requests per person per hour, so a stuck button can't run up the bill. */
+const aiHits = new Map();
+function aiLimited(uid) {
+  const now = Date.now(), h = (aiHits.get(uid) || []).filter((t) => now - t < 3600e3);
+  if (h.length >= 120) { aiHits.set(uid, h); return true; }
+  h.push(now); aiHits.set(uid, h); return false;
+}
+
 /* ---------- HTTP ---------- */
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.webmanifest': 'application/manifest+json',
   '.json': 'application/json', '.png': 'image/png', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8', '.svg': 'image/svg+xml' };
@@ -321,9 +330,38 @@ async function api(req, res, url) {
     return send(res, 200, { ok: true });
   }
   if (p === '/api/push/test' && req.method === 'POST') {
+    const b = await readJson(req, 2000);
     const subs = (await q('select endpoint, sub from push_subs where user_id = $1', [user.id])).rows;
-    const sent = await sendTo(subs, { title: 'Daybook', body: 'Test: notifications work on this device.', tag: 'daybook-test', url: './#today' });
+    const sent = await sendTo(subs, { title: 'Daybook', body: b.lang === 'fr' ? 'Test : les notifications fonctionnent sur cet appareil.' : 'Test: notifications work on this device.', tag: 'daybook-test', url: './#today' });
     return send(res, 200, { sent });
+  }
+  if (p === '/api/ai/status' && req.method === 'GET') return send(res, 200, { enabled: ai.enabled() });
+  if (p === '/api/ai' && req.method === 'POST') {
+    if (!ai.enabled()) return send(res, 503, { error: 'AI is off. Add ANTHROPIC_API_KEY in Render to turn it on.' });
+    const b = await readJson(req, 100000);
+    const action = String(b.action || '');
+    if (!Object.prototype.hasOwnProperty.call(ai.ACTIONS, action)) return send(res, 400, { error: 'Unknown AI action' });
+    if (aiLimited(user.id)) return send(res, 429, { error: 'That’s a lot of AI requests for one hour. Try again a little later.' });
+    const args = {
+      text: typeof b.text === 'string' ? b.text : '', title: typeof b.title === 'string' ? b.title : '',
+      question: typeof b.question === 'string' ? b.question : '',
+      today: typeof b.today === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(b.today) ? b.today : new Date().toISOString().slice(0, 10),
+      lang: b.lang === 'fr' || b.lang === 'en' ? b.lang : '',
+      projects: Array.isArray(b.projects) ? b.projects.filter((x) => typeof x === 'string').slice(0, 100).map((x) => x.slice(0, 60)) : [],
+    };
+    if (action !== 'ask' && !args.text.trim()) return send(res, 400, { error: 'There’s no text to work with yet.' });
+    if (action === 'ask') {
+      if (!args.question.trim()) return send(res, 400, { error: 'Type a question first.' });
+      const rows = (await q("select coll, id, data from items where user_id = $1 and not deleted and coll in ('notes','projects')", [user.id])).rows;
+      const notes = rows.filter((r) => r.coll === 'notes').map((r) => Object.assign({}, r.data, { id: r.id }))
+        .sort((x, y) => (y.upd || y.created || 0) - (x.upd || x.created || 0));
+      const projects = rows.filter((r) => r.coll === 'projects').map((r) => Object.assign({}, r.data, { id: r.id }));
+      Object.assign(args, ai.notesContext(notes, projects));
+    }
+    try { return send(res, 200, await ai.run(action, args)); } catch (e) {
+      if (e.code) return send(res, e.code, { error: e.message });
+      throw e;
+    }
   }
   return send(res, 404, { error: 'Not found' });
 }

@@ -42,6 +42,8 @@ function remindAt(t, s, tz) {
 function plan(tasks, settings, tzIn, now, sent) {
   const tz = safeZone(tzIn || 'UTC');
   const s = Object.assign({}, DEFAULTS, settings || {});
+  const fr = s.lang === 'fr';
+  const L = fr ? { at: 'À ', today: 'Aujourd’hui', chase: 'relancer ' } : { at: 'At ', today: 'Today', chase: 'chase ' };
   const out = [];
   for (const t of tasks) {
     const at = remindAt(t, s, tz);
@@ -49,8 +51,8 @@ function plan(tasks, settings, tzIn, now, sent) {
     if (!t.snooze && at < (t.setAt || 0)) continue; // set after its own reminder time: don't alert
     const key = t.id + '|' + at;
     if (sent.has(key)) continue;
-    const bits = [t.time ? 'At ' + t.time : 'Today'];
-    if (t.wait) bits.push('chase ' + t.wait);
+    const bits = [t.time ? L.at + t.time : L.today];
+    if (t.wait) bits.push(L.chase + t.wait);
     out.push({ key, title: String(t.title || 'Task').slice(0, 120), body: bits.join(', '), tag: 'task-' + t.id, url: './#today' });
   }
   if (s.digest && s.digest !== 'off' && /^\d{2}:\d{2}$/.test(s.digest)) {
@@ -66,9 +68,12 @@ function plan(tasks, settings, tzIn, now, sent) {
       const w = open.filter((t) => t.wait).length;
       const first = open.filter((t) => t.due && t.due <= td)
         .sort((a, b) => (a.due + (a.time || '99')).localeCompare(b.due + (b.time || '99')))[0];
-      const body = `${n} task${n === 1 ? '' : 's'} today${l ? `, ${l} carried over` : ''}${w ? `, ${w} waiting on others` : ''}.` +
-        (first ? ` First: ${first.title}${first.time ? ' at ' + first.time : ''}.` : '');
-      out.push({ key, title: 'Your day', body, tag: 'daybook-digest', url: './#today' });
+      const body = fr
+        ? `${n} tâche${n > 1 ? 's' : ''} aujourd’hui${l ? `, ${l} en retard` : ''}${w ? `, ${w} en attente d’autres personnes` : ''}.` +
+          (first ? ` D’abord : ${first.title}${first.time ? ' à ' + first.time : ''}.` : '')
+        : `${n} task${n === 1 ? '' : 's'} today${l ? `, ${l} carried over` : ''}${w ? `, ${w} waiting on others` : ''}.` +
+          (first ? ` First: ${first.title}${first.time ? ' at ' + first.time : ''}.` : '');
+      out.push({ key, title: fr ? 'Votre journée' : 'Your day', body, tag: 'daybook-digest', url: './#today' });
     }
   }
   return out;

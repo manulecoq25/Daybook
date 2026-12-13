@@ -10,6 +10,8 @@ A personal planner: tasks, schedule and projects in one list, synced between you
 - **Tap to add details:** the + button opens a sheet where you set date, time, project, priority, repeat and reminder by tapping; typing shortcuts still work.
 - **Checklists inside tasks**, with progress shown on the task.
 - **Notes:** journal (one entry per day), ideas and notes, with #tags, pinning, search and voice dictation (French or English). An idea becomes a project in one tap; lines starting with “- ” become tasks.
+- **French or English:** one switch in Settings changes every screen, dates, reminders and the daily briefing. In French, quick-add understands *demain*, *dans 3 jours*, *la semaine prochaine*, *chaque lundi*, *vendredi*. In a note, the FR/EN button beside Dictate switches the dictation language.
+- **AI (Claude), optional:** tidy dictated text, pull a summary and tasks out of a note, turn an idea into a project plan, ask questions across your notes, sort pasted notes into tasks, and an **AI project manager** on each project that checks progress and proposes next steps and meetings for the calendar. Nothing is added until you tick it.
 
 ## How it's built
 
@@ -17,7 +19,8 @@ A personal planner: tasks, schedule and projects in one list, synced between you
 |---|---|
 | `public/` | The app: one HTML page, a sync layer (`store.js`), a service worker for offline use and push (`sw.js`), icons and self-hosted fonts |
 | `server.js` | Node server with two dependencies (`pg`, `web-push`): serves the app, accounts, sync API, live updates and the reminder sender |
-| `reminders.js` | Which reminders are due, in each person's own time zone |
+| `reminders.js` | Which reminders are due, in each person's own time zone, in French or English |
+| `ai.js` | The AI actions, calling the Claude API with `ANTHROPIC_API_KEY` |
 | `render.yaml` | Render Blueprint: one web service and one Postgres database |
 
 The server creates its own tables and push keys on first start. Nothing secret lives in this repository.
@@ -35,6 +38,14 @@ Daybook runs as two Render pieces on one Postgres instance named **Daybook**:
 1. Create the Postgres instance in Render and name it `Daybook` (Frankfurt).
 2. **New → Blueprint**, pick this repository. Render reads `render.yaml` and creates the web service and the cron job.
 3. Open the service URL. The first visit asks you to **create the owner account**. After that, nobody else can sign up (set `OPEN_SIGNUP=true` on the service only if you want more accounts).
+
+### Turn on the AI
+
+1. Create an API key at console.anthropic.com (Settings → API keys) and add some credit.
+2. In Render, open the `daybook` web service → **Environment** → add `ANTHROPIC_API_KEY` with the key. Save; the service restarts.
+3. Reopen Daybook. Settings → AI assistant says “On”, and the AI buttons appear.
+
+Light personal use costs a few dollars a month. `AI_MODEL` (default `claude-sonnet-5-5`, for plans, the project manager and questions) and `AI_MODEL_FAST` (default `claude-haiku-5-5`, for tidying and task lists) can be changed there too. Each account can make at most 120 AI requests an hour. Without a key, the AI buttons stay hidden.
 
 Pushes to `main` redeploy automatically. To keep Daybook inside a Postgres instance that already holds other databases, set `DATABASE_NAME=daybook` on both pieces: Daybook then creates and uses its own database there.
 
@@ -64,9 +75,9 @@ DATABASE_URL=postgres://localhost/daybook npm start   # http://localhost:3000
 
 | Suite | Command | What it checks |
 |---|---|---|
-| Reminder timing | `npm test` | 13 checks: time zones, daylight saving, snooze, no duplicates, daily briefing |
-| Server | `TEST_DATABASE_URL=postgres://... node tests/server.test.js` | 16 checks: first-account-only sign-up, password lockout, cross-site protection, sync, isolation between accounts, live updates, encrypted push delivery, dead-device cleanup, static file safety |
-| App | `python3 -m http.server 8765 -d public` then `python3 tests/ui.py` | 62 checks on the page itself (capture, planning, repeats, follow-ups, reminders, notes and dictation, phone layout, accessibility) |
+| Reminder timing | `npm test` | 14 checks: time zones, daylight saving, snooze, no duplicates, daily briefing, French |
+| Server | `TEST_DATABASE_URL=postgres://... node tests/server.test.js` | 17 checks: first-account-only sign-up, password lockout, cross-site protection, sync, isolation between accounts, live updates, encrypted push delivery, dead-device cleanup, static file safety, AI actions against a fake Claude API |
+| App | `python3 -m http.server 8765 -d public` then `python3 tests/ui.py` | 72 checks on the page itself (capture, planning, repeats, follow-ups, reminders, notes and dictation, AI with a fake service, French, phone layout, accessibility) |
 | End to end | start the server, then `python3 tests/e2e.py http://127.0.0.1:3000` | 14 checks with a laptop and an iPhone-sized browser: sign-up, live sync both ways, offline queue, offline start, backup import, notes sync, notification setup, sign-out |
 
 ## Security
@@ -76,3 +87,4 @@ DATABASE_URL=postgres://localhost/daybook npm start   # http://localhost:3000
 - 10 failed sign-ins from one address lock that address for 15 minutes.
 - Every write needs a custom header, which other sites can't send; strict Content-Security-Policy; no framing.
 - Each account reads and writes only its own rows.
+- The AI key lives only in Render's environment, never in the code or the browser. “Ask your notes” sends only your own notes.

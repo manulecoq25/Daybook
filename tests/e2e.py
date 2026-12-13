@@ -180,6 +180,19 @@ with sync_playwright() as pw:
         mate.goto(BASE + '#today'); has(mate, 'Prepare the launch brief', 6000); has(mate, 'from Charles')
     t('Team: a message becomes a task assigned to Ama; it lands in her Today', team_task)
 
+    def team_doc():
+        lap.goto(BASE + '#notes'); lap.click('.nq [data-act=newNote][data-k=note]')
+        lap.fill('#nt-title', 'Launch plan'); lap.fill('#nt-body', 'Monday: press. Tuesday: radio.'); lap.wait_for_timeout(800)
+        lap.click('#nt-more'); lap.click('#pop button:has-text("Send to a conversation")')
+        lap.click('#pop button:has-text("Ama")'); lap.wait_for_timeout(400); lap.click('[data-act=ntClose]')
+        mate.goto(BASE + '#team'); mate.click('.tml a.chr:has-text("Charles")')
+        mate.wait_for_selector('#cvm .mdoc:has-text("Launch plan")', timeout=8000); mate.click('#cvm .mdoc')
+        mate.wait_for_selector('#nt[open]'); assert 'radio' in mate.input_value('#nt-body')
+        mate.fill('#nt-body', 'Monday: press. Tuesday: radio. Wednesday: TV.'); mate.wait_for_timeout(900); mate.click('[data-act=ntClose]')
+        lap.goto(BASE + '#notes'); lap.click('[data-act=nf][data-k=team]')
+        until(lap, "() => document.querySelector('#main').innerText.includes('Wednesday: TV')", 8000)
+    t('Team: a note shared into a conversation opens and is edited on the teammate’s phone', team_doc)
+
     def team_project():
         lap.goto(BASE + '#projects'); lap.click('[data-act=newProj]'); lap.fill('#p-name', 'Launch'); lap.check('#p-team'); lap.click('#pdf button[type=submit]')
         mate.goto(BASE + '#projects'); has(mate, 'Launch', 6000)

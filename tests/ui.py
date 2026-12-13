@@ -52,6 +52,10 @@ AI_FAKE = {
     'coach': {'status': 'Moving, but the contract is stuck.', 'risks': ['BetPawa is slow to sign'],
               'tasks': [{'title': 'Kick-off call with Moja', 'project': '', 'pri': 0, 'due': '2026-12-17', 'time': '10:00', 'wait': '', 'meet': True},
                         {'title': 'Send the meeting recap', 'project': '', 'pri': 0, 'due': '2026-12-17', 'time': '', 'wait': ''}]},
+    'assist': {'reply': 'Two changes for this week.', 'actions': [
+        {'op': 'add', 'id': '', 'title': 'Meeting: launch with Moja', 'due': '2026-12-17', 'time': '15:00', 'project': 'Moja', 'who': '', 'meet': True, 'pri': 0},
+        {'op': 'move', 'id': 'nd', 'title': 'Draft the brief', 'due': '2026-12-15', 'time': '09:00', 'project': '', 'who': '', 'meet': False, 'pri': 0},
+        {'op': 'done', 'id': 'old', 'title': 'Old thing', 'due': '', 'time': '', 'project': '', 'who': '', 'meet': False, 'pri': 0}]},
     'ask': {'answer': 'You noted an audiobook idea for Itanva.', 'notes': ['a']},
 }
 
@@ -671,6 +675,23 @@ def _(X):
         p.click('.nq [data-act=newNote][data-k=note]'); assert not p.is_visible('#nt-ai')
     finally:
         X.ai_on = True
+
+@test('AI', 'Ask AI: a plain request becomes a meeting and a move in the calendar, after approval')
+def _(X):
+    c = X.ctx(); p = X.page(c, MON + 'T09:00:00', tasks={'nd': T('nd', 'Draft the brief'), 'old': T('old', 'Old thing', due='2026-12-10'), 'busy': T('busy', 'Board call', due='2026-12-17', time='10:00')})
+    p.wait_for_selector('#aiask-q')
+    p.fill('#aiask-q', 'Set a meeting with Moja Thursday afternoon and plan the brief'); p.press('#aiask-q', 'Enter')
+    p.wait_for_selector('#ai-ok:not([hidden])')
+    call = X.ai_calls[-1]
+    assert call['action'] == 'assist' and 'id:busy' in call['text'] and 'Thu 2026-12-17 10:00' in call['text'] and 'nd' in call['ids'] and 'no date' in call['text']
+    body = p.inner_text('#ai-body'); assert 'Meeting' in body and 'Move' in body and 'Mark done' in body
+    p.uncheck('#ai-t-2'); p.click('#ai-ok'); p.wait_for_timeout(250)
+    m = next(t for t in st(p)['T'] if t['title'] == 'Meeting: launch with Moja')
+    assert m['meet'] and m['due'] == '2026-12-17' and m['time'] == '15:00' and m['proj'] == 'p-moja'
+    assert task(p, 'nd')['due'] == '2026-12-15' and task(p, 'nd')['time'] == '09:00'
+    assert task(p, 'old')['status'] == 'open'  # unticked: left alone
+    p.click('#tu'); p.wait_for_timeout(250)
+    assert not any(t['title'].startswith('Meeting: launch') for t in st(p)['T']) and task(p, 'nd')['due'] == ''
 
 # ---------------- Language ----------------
 FR_META = {'settings': {'id': 'settings', 'defRem': '15', 'morning': '08:00', 'digest': 'off', 'sound': 0, 'lang': 'fr'}}

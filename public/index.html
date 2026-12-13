@@ -412,6 +412,9 @@ dialog h3{font-size:1rem;margin:var(--s5) 0 var(--s2)}
 .ask input{flex:1;height:44px;border:1px solid var(--line);border-radius:var(--r1);background:var(--surface);padding:0 var(--s3);font-size:16px}
 .ask input:focus{border-color:var(--text);outline:none}
 .ask .btn{height:44px}
+.aibox{margin:0 0 var(--s5)}.aibox .btn{display:inline-flex;align-items:center;gap:4px}
+.aibox .iconbtn.rec{color:var(--danger)}
+@media(max-width:420px){.hide-xs{display:none}}
 .answer{background:var(--surface);border-radius:var(--r3);padding:var(--s4) var(--s5);margin:0 0 var(--s5)}
 .ans{white-space:pre-wrap;margin:0;line-height:1.55}
 .risks{margin:0;padding-left:1.2em;color:var(--text-muted)}.risks li{margin:2px 0}
@@ -462,6 +465,8 @@ dialog h3{font-size:1rem;margin:var(--s5) 0 var(--s2)}
 .voice{display:flex;align-items:center;gap:var(--s2);margin-top:var(--s1);color:var(--text-muted)}.voice audio{height:40px;max-width:260px}
 .fchip{display:inline-flex;align-items:center;gap:var(--s2);margin-top:var(--s1);padding:var(--s2) var(--s3);border:1px solid var(--line);border-radius:var(--r2);color:var(--text);text-decoration:none;max-width:100%}
 .fchip span:nth-child(2){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mdoc{display:flex;align-items:center;gap:var(--s3);margin-top:var(--s1);padding:var(--s3);border:1px solid var(--line);border-radius:var(--r2);background:var(--raised);text-align:left;max-width:360px;width:100%}
+.mdoc:hover{border-color:var(--text)}.mdoc.off{opacity:.7}.mdoc svg{width:22px;height:22px}
 .mtask{display:flex;align-items:center;gap:var(--s2);margin-top:var(--s1);padding:var(--s2) var(--s3);background:var(--accent-soft);border-radius:var(--r2);font-size:.9rem}
 .cvf{border-top:1px solid var(--line);padding:var(--s2) var(--s3)}
 .cvrow{display:flex;align-items:flex-end;gap:var(--s1)}
@@ -924,6 +929,7 @@ function vToday(){
   const jt=[...N.values()].find(n=>n.kind==='journal'&&n.day===td);
   return `
   <div class="hero"><p>${total?L(`<b class="num">${doneT.length} of ${total}</b> done today`,`<b class="num">${doneT.length} sur ${total}</b> faites aujourd’hui`):L('Nothing due today','Rien de prévu aujourd’hui')}${over.length?`, <span class="late">${L(`${over.length} carried over`,`${over.length} en retard`)}</span>`:''}.</p><div class="bar" role="img" aria-label="${L(`${pct}% of today done`,`${pct} % de la journée fait`)}"><i style="width:${pct}%"></i></div>${nxt?`<p class="next">${L('Next up','Ensuite')} ${ring(`<span class="tm">${esc(nxt.time)}</span>`)} ${esc(nxt.title)}</p>`:''}</div>
+  ${askAiHTML()}
   ${rv.length?`<div class="banner"><p>${L(`${rv.length} imported items to sort`,`${rv.length} éléments importés à trier`)}</p><a class="btn sm" href="#review" style="display:inline-flex;align-items:center;text-decoration:none;color:var(--text)">${L('Sort them','Les trier')}</a></div>`:''}
   <div class="g2"><div>
     <section class="sec"><div class="sh"><h2>${L('Must-win today','Essentiels du jour')}</h2><span class="mu num">${focus.length} ${L('of','sur')} 3</span></div>${focus.length?`<div class="card">${list(focus,{date:1})}</div>`:`<p class="em">${L('Star up to three tasks that would make today a win. On a phone, use a task’s ⋯ menu.','Mettez une étoile à trois tâches au plus qui feraient de la journée une réussite. Sur téléphone, passez par le menu ⋯ d’une tâche.')}</p>`}</section>
@@ -938,7 +944,7 @@ function vToday(){
   </div></div>`;
 }
 function calHead(kind,label){const a=kind==='week'?'wk':'mo';
-  return `<div class="vh"><div class="seg" role="group" aria-label="${L('Calendar view','Vue du calendrier')}"><a href="#week" ${kind==='week'?'aria-current="page"':''}>${L('Week','Semaine')}</a><a href="#month" ${kind==='month'?'aria-current="page"':''}>${L('Month','Mois')}</a></div><span class="grow"></span><div class="pager"><button class="iconbtn" type="button" data-act="${a}" data-d="-1" aria-label="${kind==='week'?L('Previous week','Semaine précédente'):L('Previous month','Mois précédent')}">${icon('left')}</button><button class="btn ghost sm" type="button" data-act="${a}" data-d="0" title="${kind==='week'?L('Back to this week','Revenir à cette semaine'):L('Back to this month','Revenir à ce mois')}">${label}</button><button class="iconbtn" type="button" data-act="${a}" data-d="1" aria-label="${kind==='week'?L('Next week','Semaine suivante'):L('Next month','Mois suivant')}">${icon('right')}</button></div></div>`}
+  return askAiHTML()+`<div class="vh"><div class="seg" role="group" aria-label="${L('Calendar view','Vue du calendrier')}"><a href="#week" ${kind==='week'?'aria-current="page"':''}>${L('Week','Semaine')}</a><a href="#month" ${kind==='month'?'aria-current="page"':''}>${L('Month','Mois')}</a></div><span class="grow"></span><div class="pager"><button class="iconbtn" type="button" data-act="${a}" data-d="-1" aria-label="${kind==='week'?L('Previous week','Semaine précédente'):L('Previous month','Mois précédent')}">${icon('left')}</button><button class="btn ghost sm" type="button" data-act="${a}" data-d="0" title="${kind==='week'?L('Back to this week','Revenir à cette semaine'):L('Back to this month','Revenir à ce mois')}">${label}</button><button class="iconbtn" type="button" data-act="${a}" data-d="1" aria-label="${kind==='week'?L('Next week','Semaine suivante'):L('Next month','Mois suivant')}">${icon('right')}</button></div></div>`}
 function vWeek(){
   const td=today(),start=add(monday(td),wk*7),end=add(start,6),o=open(),s=pd(start),e=pd(end);
   const label=s.getMonth()===e.getMonth()?`${s.getDate()}–${e.getDate()} ${MN[e.getMonth()]}`:`${s.getDate()} ${MN[s.getMonth()]} – ${e.getDate()} ${MN[e.getMonth()]}`;
@@ -1233,7 +1239,7 @@ pop.addEventListener('click',e=>{const b=e.target.closest('[data-pm]');if(!b)ret
   else if(k==='del'){del('tasks',id);toast(L('Deleted','Supprimée'),restore(t))}});
 pop.addEventListener('keydown',e=>{const bs=[...pop.querySelectorAll('button')],i=bs.indexOf(document.activeElement);
   if(e.key==='ArrowDown'){e.preventDefault();bs[(i+1)%bs.length].focus()}else if(e.key==='ArrowUp'){e.preventDefault();bs[(i-1+bs.length)%bs.length].focus()}else if(e.key==='Escape'){closeMenu()}});
-document.addEventListener('pointerdown',e=>{if(pop.classList.contains('on')&&!pop.contains(e.target)&&!e.target.closest('[data-act=menu],[data-act^=qx],#nt-more,#nt-ai'))closeMenu()});
+document.addEventListener('pointerdown',e=>{if(pop.classList.contains('on')&&!pop.contains(e.target)&&!e.target.closest('[data-act=menu],[data-act^=qx],#nt-more,#nt-ai,[data-act=attach]'))closeMenu()});
 addEventListener('scroll',()=>{if(pop.classList.contains('on'))closeMenu()},{passive:true});
 document.addEventListener('click',e=>{const a=e.target.closest('[data-act]');if(!a)return;const act=a.dataset.act;
   if(act==='qx'){qx[a.dataset.k]=a.dataset.v;preview();chips()}
@@ -1307,7 +1313,8 @@ function ntClose(){micStop();clearTimeout(ntTimer);if(editNote){const n=ntCollec
 $('#nt').addEventListener('cancel',e=>{e.preventDefault();ntClose()});
 $('#ntf').addEventListener('submit',e=>e.preventDefault());
 $('#nt-more').addEventListener('click',e=>{if(!editNote)return;
-  openChoice(e.currentTarget,L('This note','Cette note'),[{v:'proj',label:L('Turn into a project','Transformer en projet')},{v:'tasks',label:L('Make tasks from “- ” lines','Créer des tâches depuis les lignes « - »')},{v:'del',html:`<span class="del">${L('Delete note','Supprimer la note')}</span>`}],v=>{if(v==='proj')noteToProject();else if(v==='tasks')noteToTasks();else if(v==='del'){const n=ntCollect();editNote=null;micStop();clearTimeout(ntTimer);$('#nt').close();if(N.has(n.id)){del('notes',n.id);toast(L('Note deleted','Note supprimée'),()=>save('notes',n))}}})});
+  const sh=inTeam()?[...(editNote.team?[]:[{v:'team',label:L('Share with the team','Partager avec l’équipe')}]),{v:'send',label:L('Send to a conversation…','Envoyer dans une conversation…')}]:[];
+  openChoice(e.currentTarget,L('This note','Cette note'),[...sh,{v:'out',label:L('Share outside Daybook…','Partager hors de Daybook…')},{v:'proj',label:L('Turn into a project','Transformer en projet')},{v:'tasks',label:L('Make tasks from “- ” lines','Créer des tâches depuis les lignes « - »')},{v:'del',html:`<span class="del">${L('Delete note','Supprimer la note')}</span>`}],v=>{if(v==='team')shareNoteToTeam();else if(v==='send')sendNotePick(e.target.closest('button')||$('#nt-more'));else if(v==='out')shareOut(ntCollect());else if(v==='proj')noteToProject();else if(v==='tasks')noteToTasks();else if(v==='del'){const n=ntCollect();editNote=null;micStop();clearTimeout(ntTimer);$('#nt').close();if(N.has(n.id)){del('notes',n.id);toast(L('Note deleted','Note supprimée'),()=>save('notes',n))}}})});
 function noteToProject(){const n=ntCollect();const name=(n.title||n.body.trim().split('\n')[0]||'').slice(0,60);if(!name){toast(L('Give the note a title first','Donnez d’abord un titre à la note'));return}
   const p={id:uid(),name,color:nextColor(),notes:n.body.slice(0,4000),created:Date.now()};save('projects',p);
   editNote={...n,proj:p.id};save('notes',{...editNote,upd:Date.now()});
@@ -1444,6 +1451,7 @@ function aiShow(){const{kind,r}=aiState,b=$('#ai-body'),ok=$('#ai-ok');ok.hidden
   if(kind==='clean'){b.innerHTML=`<div class="f"><label for="ai-text">${L('Tidied text','Texte mis au propre')}</label><textarea id="ai-text" rows="12">${esc(r.text)}</textarea></div>`;ok.textContent=L('Replace the note’s text','Remplacer le texte de la note')}
   else if(kind==='extract'){b.innerHTML=`<div class="f"><label for="ai-sum">${L('Summary','Résumé')}</label><textarea id="ai-sum" rows="3">${esc(r.summary)}</textarea></div><label class="chk"><input type="checkbox" id="ai-addsum" ${r.summary?'checked':''}> ${L('Put the summary at the top of the note','Mettre le résumé en haut de la note')}</label><h3>${L('Tasks','Tâches')}</h3>${picks(r.tasks,'ai-t')}`;ok.textContent=L('Add to Daybook','Ajouter à Daybook')}
   else if(kind==='coach'){b.innerHTML=`<p style="margin:0 0 var(--s3)">${esc(r.status)}</p>${r.risks&&r.risks.length?`<h3>${L('Watch out for','Points d’attention')}</h3><ul class="risks">${r.risks.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}<h3>${L('Next steps','Prochaines étapes')}</h3>${picks(r.tasks,'ai-t')}`;ok.textContent=L('Add to Daybook','Ajouter à Daybook')}
+  else if(kind==='assist'){b.innerHTML=`<p style="margin:0 0 var(--s3)">${esc(r.reply)}</p>${actHTML(r.actions)}`;if(r.actions.length)ok.textContent=L('Apply to my calendar','Appliquer au calendrier');else ok.hidden=true}
   else if(kind==='thread'){const li=(h,xs)=>xs&&xs.length?`<h3>${h}</h3><ul class="risks">${xs.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'';
     b.innerHTML=`<p style="margin:0 0 var(--s3)">${esc(r.summary)}</p>${li(L('Decisions','Décisions'),r.decisions)}${li(L('Ideas worth keeping','Idées à garder'),r.ideas)}<h3>${L('Tasks','Tâches')}</h3>${picks(r.tasks,'ai-t')}<label class="chk"><input type="checkbox" id="ai-post" checked> ${L('Post this catch-up in the conversation','Publier ce résumé dans la conversation')}</label>`;ok.textContent=L('Create tasks','Créer les tâches')}
   else if(kind==='plan'){b.innerHTML=`<div class="f"><label for="ai-name">${L('Project name','Nom du projet')}</label><input id="ai-name" value="${esc(r.name)}" autocomplete="off"></div><div class="f"><label for="ai-psum">${L('What it is','De quoi il s’agit')}</label><textarea id="ai-psum" rows="3">${esc(r.summary)}</textarea></div><div class="r2"><div class="f"><label for="ai-mile">${tr('Next milestone')}</label><input id="ai-mile" value="${esc(r.mile)}" autocomplete="off"></div><div class="f"><label for="ai-mdate">${tr('Milestone date')}</label><input id="ai-mdate" type="date" value="${esc(r.mdate)}"></div></div><h3>${L('First tasks','Premières tâches')}</h3>${picks(r.tasks,'ai-t')}`;ok.textContent=L('Create the project','Créer le projet')}
@@ -1452,6 +1460,7 @@ function setBody(id,body){if(editNote&&editNote.id===id&&$('#nt').open){$('#nt-b
 function addTasks(ts,projId,noteProj){const made=[];ts.forEach(x=>{const t=makeTask({title:x.title,pri:x.pri,time:x.time,wait:x.wait,...(projId!==undefined?{projId}:x.project?{proj:x.project}:{projId:noteProj||''})});t.due=x.due||'';if(x.meet)t.meet=true;save('tasks',t);made.push(t.id)});return made}
 $('#aif').addEventListener('submit',e=>{e.preventDefault();const st=aiState;if(!st||!st.r)return;
   if(st.kind==='thread'){aiState=null;$('#ai').close();catchUpSubmit(st);return}
+  if(st.kind==='assist'){aiState=null;$('#ai').close();assistApply(st);return}
   if(st.kind==='coach'){aiState=null;$('#ai').close();const made=addTasks(ticked(st.r.tasks,'ai-t'),st.pid);const mt=made.filter(id=>(T.get(id)||{}).meet).length;
     toast(L(`${made.length} added${mt?`, ${mt} meeting${mt>1?'s':''} in the calendar`:''}`,`${made.length} ajoutée${made.length>1?'s':''}${mt?`, ${mt} réunion${mt>1?'s':''} au calendrier`:''}`),()=>made.forEach(id=>del('tasks',id)));return}
   const n=editNote&&editNote.id===st.note?ntCollect():N.get(st.note);aiState=null;$('#ai').close();if(!n)return;
@@ -1559,12 +1568,13 @@ function msgHTML(m,prev){const d=new Date(m.at),day=iso(d);
   const cont=prev&&!sep&&prev.by===m.by&&!(prev.meta&&prev.meta.sys)&&d-new Date(prev.at)<5*60000;
   let b=m.deleted?`<span class="mu">${L('Message deleted','Message supprimé')}</span>`:'';
   if(!m.deleted){if(m.body)b+=`<div class="mt2">${fmtBody(m.body)}</div>`;if(m.file)b+=fileHTML(m.file);
+    if(m.meta&&m.meta.doc){const k=m.meta.doc,dn=N.get(k.id);b+=dn?`<button type="button" class="mdoc" data-act="openNote" data-nid="${esc(k.id)}">${icon('notes')}<span><b>${esc(noteTitle(dn))}</b><br><span class="mu">${L('Shared doc · tap to open','Document partagé · touchez pour ouvrir')}</span></span></button>`:`<div class="mdoc off">${icon('notes')}<span><b>${esc(k.title)}</b><br><span class="mu">${L('This doc was deleted or isn’t shared any more.','Ce document a été supprimé ou n’est plus partagé.')}</span></span></div>`}
     if(m.meta&&m.meta.task){const k=m.meta.task;b+=`<div class="mtask">${icon('list')}<span>${L('Task','Tâche')}: <b>${esc(k.title)}</b>${k.who?` → ${esc(memberName(k.who))}`:''}${k.due?`, ${esc(rel(k.due))}`:''}</span></div>`}}
   return sep+`<div class="msg ${cont?'cont':''} ${m.by===meId()?'me':''}" data-mid="${m.id}">${cont?'':`<div class="mh">${avatar(m.by)}<b>${esc(memberName(m.by))}</b><time class="mu">${hm(d.getTime())}</time>${m.edited?`<span class="mu">${L('edited','modifié')}</span>`:''}</div>`}<div class="mb">${b}</div>${m.deleted?'':`<button class="ic mm" type="button" data-act="msgMenu" data-mid="${m.id}" aria-label="${L('More for this message','Plus pour ce message')}">${DOTS}</button>`}</div>`}
 function composerHTML(c){
   if(recV)return `<div class="recbar" role="status"><span class="recdot"></span><b id="rec-t" class="num">0:00</b><span class="mu">/ 0:30</span><span class="grow"></span><button type="button" class="btn sm" data-act="recCancel">${L('Cancel','Annuler')}</button><button type="button" class="btn sm p" data-act="recSend">${L('Send','Envoyer')}</button></div>`;
   return `<form class="cvf" id="cvf">${cvAtt?`<div class="att">${icon('file')}<span>${esc(cvAtt.name)}</span><span class="mu">${fsize(cvAtt.size)}</span><button type="button" class="ic" data-act="attX" aria-label="${L('Remove attachment','Retirer la pièce jointe')}">${XI}</button></div>`:''}
-  <div class="cvrow"><label class="iconbtn" for="cv-file" aria-label="${L('Attach a file','Joindre un fichier')}" title="${L('Attach a file','Joindre un fichier')}">${icon('clip')}</label><input type="file" id="cv-file" hidden>
+  <div class="cvrow"><button type="button" class="iconbtn" data-act="attach" aria-haspopup="menu" aria-label="${L('Share a file or a doc','Partager un fichier ou un document')}" title="${L('Share a file or a doc','Partager un fichier ou un document')}">${icon('clip')}</button><input type="file" id="cv-file" class="sr" tabindex="-1" aria-hidden="true">
   <textarea id="cv-in" rows="1" enterkeyhint="${isSheet()?'enter':'send'}" placeholder="${esc(L('Message ','Message à ')+chLabel(c))}" aria-label="${L('Message','Message')}">${esc(drafts.get(c.id)||'')}</textarea>
   <button type="button" class="iconbtn" data-act="recStart" aria-label="${L('Record a voice note, 30 seconds','Enregistrer une note vocale, 30 secondes')}" title="${L('Voice note, 30 s','Note vocale, 30 s')}">${icon('mic')}</button>
   <button class="btn p sm" type="submit" ${cvBusy?'disabled':''}>${cvBusy?L('Sending…','Envoi…'):L('Send','Envoyer')}</button></div></form>`}
@@ -1646,7 +1656,7 @@ async function invite(){try{const r=await API('api/team/invite',{method:'POST'})
   <div class="fa"><span></span><div><button class="btn" type="button" data-close>${L('Close','Fermer')}</button>${navigator.share?`<button class="btn" type="button" id="iv-s">${L('Share…','Partager…')}</button>`:''}<button class="btn p" type="submit">${L('Copy link','Copier le lien')}</button></div></div>`,()=>{const i=$('#iv-l');i.select();(navigator.clipboard?navigator.clipboard.writeText(link):Promise.reject()).then(()=>toast(L('Link copied','Lien copié'))).catch(()=>{document.execCommand&&document.execCommand('copy');toast(L('Link copied','Lien copié'))})});
   const s=$('#iv-s');if(s)s.addEventListener('click',()=>navigator.share({title:'Daybook',text:L(`Join ${TM.team.name} on Daybook`,`Rejoignez ${TM.team.name} sur Daybook`),url:link}).catch(()=>{}))}catch(e){toast(e.message)}}
 async function catchUp(){const c=chFind(curCh),st=MS.get(curCh);if(!c||!st||!st.list.length){toast(L('Nothing to catch up on yet.','Rien à résumer pour l’instant.'));return}
-  const text=st.list.filter(m=>!m.deleted&&!(m.meta&&m.meta.sys)).slice(-250).map(m=>`${memberName(m.by)} (${iso(new Date(m.at))} ${hm(new Date(m.at).getTime())}): ${m.body||''}${m.file?(/^audio/.test(m.file.mime)?' [voice note]':' [file: '+m.file.name+']'):''}${m.meta&&m.meta.task?' [task: '+m.meta.task.title+']':''}`).join('\n');
+  const text=st.list.filter(m=>!m.deleted&&!(m.meta&&m.meta.sys)).slice(-250).map(m=>`${memberName(m.by)} (${iso(new Date(m.at))} ${hm(new Date(m.at).getTime())}): ${m.body||''}${m.file?(/^audio/.test(m.file.mime)?' [voice note]':' [file: '+m.file.name+']'):''}${m.meta&&m.meta.task?' [task: '+m.meta.task.title+']':''}${m.meta&&m.meta.doc?' [shared doc: '+m.meta.doc.title+']':''}`).join('\n');
   aiOpen(L('Catch up: ','Résumé : ')+chLabel(c),L('Summary, decisions and action items. Tick the tasks to create; they go to the people named.','Résumé, décisions et actions. Cochez les tâches à créer ; elles vont aux personnes nommées.'));
   const sx=aiState={kind:'thread',ch:c.id};
   try{sx.r=await aiCall('thread',{text,people:TM.members.map(m=>m.name||m.email)});if(aiState===sx)aiShow()}catch(e){if(aiState===sx)$('#ai-body').innerHTML=`<p class="late">${esc(e.message)}</p>`}}
@@ -1681,12 +1691,80 @@ document.addEventListener('click',e=>{const a=e.target.closest('[data-act]');if(
   else if(act==='invite')invite();
   else if(act==='catchup')catchUp();
   else if(act==='projChat')projChannel(a.dataset.pid);
-  else if(act==='newDoc')openNote(null,{kind:'note',team:true});
+  else if(act==='newDoc'){if(inTeam())openNote(null,{kind:'note',team:true});else{toast(L('Start or join a team first.','Créez ou rejoignez d’abord une équipe.'));location.hash='team'}}
   else if(act==='newTeamProj')openPd(null,true);
   else if(act==='joinTeam'){API('api/team/join',{method:'POST',body:JSON.stringify({invite:INVITE})}).then(r=>{INVITE=null;try{sessionStorage.removeItem('daybook-invite')}catch(x){}toast(L('Welcome to ','Bienvenue dans ')+r.team);loadTeam()}).catch(err=>{INVITE=null;toast(err.message);render()})}
 });
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&inTeam()){loadChannels();if(curCh&&view==='team')fetchNew(curCh)}});
 
+
+
+/* ---------- Ask AI: plain requests that become tasks, meetings and moves in the calendar ---------- */
+let aiAskDraft='',askRec=null;
+function askAiHTML(){if(!aiOn)return'';
+  return `<form class="ask aibox" id="aiaskf"><input id="aiask-q" type="text" enterkeyhint="send" autocomplete="off" value="${esc(aiAskDraft)}" placeholder="${L('Ask AI: plan my week, meeting with Ama Thursday 3pm…','Demander à l’IA : planifie ma semaine, réunion avec Ama jeudi 15h…')}" aria-label="${L('Ask AI to plan your calendar','Demander à l’IA de planifier votre calendrier')}"><button type="button" class="iconbtn ${askRec?'rec':''}" data-act="aiaskMic" aria-label="${askRec?L('Stop listening','Arrêter l’écoute'):L('Say it','Le dire')}">${icon('mic')}</button><button class="btn sm p" type="submit">${icon('spark')}<span class="hide-xs"> ${L('Ask','Demander')}</span></button></form>`}
+function agendaContext(){const td=today(),end=add(td,21),o=all().filter(t=>t.status==='open'),ids=[];const EN=DATES.en.DN;
+  const line=t=>{ids.push(t.id);const p=P.get(t.proj);return `- id:${t.id} | ${t.due?(t.due<td?'LATE (was due '+t.due+')':EN[dow(t.due)]+' '+t.due):'no date'}${t.time?' '+t.time:''}${t.meet?' | meeting':''} | ${t.title}${p?' | project: '+p.name:''}${t.pri==2?' | urgent':t.pri==1?' | high':''}${t.wait?' | waiting on '+t.wait:''}${t.rec?' | repeats '+t.rec.t+(t.rec.dow&&t.rec.dow.length?' on '+t.rec.dow.map(i=>EN[i]).join('/'):''):''}`};
+  const sched=o.filter(t=>t.due&&t.due>=td&&t.due<=end).sort(sorter),late=o.filter(t=>t.due&&t.due<td).sort(sorter),nod=o.filter(t=>!t.due).sort(sorter).slice(0,50);
+  const reps=o.filter(t=>t.rec&&t.due).map(t=>{const ds=occ(t,td,add(td,14));return ds.length?`- ${t.title}${t.time?' at '+t.time:''}: also on ${ds.slice(0,10).join(', ')}`:''}).filter(Boolean);
+  const text=`Today: ${EN[dow(td)]} ${td}\n\nScheduled (next 3 weeks):\n${sched.map(line).join('\n')||'none'}\n\nLate:\n${late.map(line).join('\n')||'none'}\n\nOpen tasks without a date:\n${nod.map(line).join('\n')||'none'}\n\nRepeating items:\n${reps.join('\n')||'none'}`;
+  return{text,ids}}
+async function askAI(qv){qv=String(qv||'').trim();if(!qv)return;aiAskDraft=qv;
+  aiOpen(L('Plan with AI','Planifier avec l’IA'),'“'+qv+'”');const st=aiState={kind:'assist',q:qv};
+  const ctx=agendaContext();
+  try{st.r=await aiCall('assist',{question:qv,text:ctx.text,ids:ctx.ids,people:inTeam()?TM.members.map(m=>m.name||m.email):[]});if(aiState===st)aiShow()}
+  catch(e){if(aiState===st)$('#ai-body').innerHTML=`<p class="late">${esc(e.message)}</p>`}}
+const actTitle=x=>x.op==='add'?x.title:((T.get(x.id)||{}).title||x.title);
+function actHTML(acts){return acts.length?`<ul class="l picks" id="ai-t">${acts.map((x,i)=>{const t=T.get(x.id);
+  const head=x.op==='add'?(/^(meeting|réunion|call|appel)\b/i.test(x.title)?'':x.meet?L('Meeting','Réunion'):L('New','Nouvelle tâche')):x.op==='move'?L('Move','Déplacer'):L('Mark done','Marquer faite');
+  const when=x.due?rel(x.due)+(x.time?' '+(LANG==='fr'?'à ':'at ')+x.time:''):'';
+  const meta=x.op==='move'?`${t&&t.due?esc(rel(t.due))+(t.time?' '+esc(t.time):''):L('no date','sans date')} → <b>${esc(when)}</b>`:[when,x.project,x.who&&!x.meet?'→ '+x.who:'',x.pri==2?L('Urgent','Urgente'):''].filter(Boolean).map(esc).join(', ');
+  return `<li><input type="checkbox" checked id="ai-t-${i}" aria-label="${L('Keep','Garder')}"><label for="ai-t-${i}"><span class="mu">${head}</span> <b>${esc(actTitle(x))}</b><br><span class="mu">${meta}</span></label></li>`}).join('')}</ul>`:''}
+function assistApply(st){const acts=ticked(st.r.actions,'ai-t'),made=[],prev=[];let nm=0;
+  for(const x of acts){
+    if(x.op==='add'){const pj=x.project?findProj(x.project):null,w=x.who&&inTeam()?memberByName(x.who):null;
+      const t=makeTask({title:x.title,pri:x.pri,time:x.time,projId:pj?pj.id:''});t.due=x.due;t.setAt=Date.now();
+      if(x.meet){t.meet=true;nm++}else if(w&&w.id!==meId()){t.team=true;t.by=meId();t.who=w.id;t.whoBy=meId();t.whoAt=Date.now()}
+      save('tasks',t);made.push(t.id)}
+    else{const t=T.get(x.id);if(!t)continue;prev.push({...t});
+      if(x.op==='move')save('tasks',{...t,due:x.due,time:x.time||t.time,snooze:null,setAt:Date.now(),status:t.status==='review'?'open':t.status});
+      else if(t.status==='open')complete(t)}}
+  const n=acts.length;
+  toast(L(`${n} change${n===1?'':'s'} made${nm?`, ${nm} meeting${nm>1?'s':''} in the calendar`:''}`,`${n} modification${n>1?'s':''}${nm?`, ${nm} réunion${nm>1?'s':''} au calendrier`:''}`),n?()=>{made.forEach(id=>del('tasks',id));prev.forEach(t=>save('tasks',t))}:null);
+  aiAskDraft='';render()}
+document.addEventListener('input',e=>{if(e.target.id==='aiask-q')aiAskDraft=e.target.value});
+document.addEventListener('submit',e=>{if(e.target.id!=='aiaskf')return;e.preventDefault();askAI($('#aiask-q').value)});
+function askMic(){if(askRec){try{askRec.stop()}catch(e){}return}
+  if(!SR){toast(L('Tap the microphone on your keyboard to speak.','Touchez le micro du clavier pour parler.'));const i=$('#aiask-q');if(i)i.focus();return}
+  try{const r=new SR();r.lang=voiceLang();r.interimResults=true;r.continuous=false;askRec=r;let heard='';
+    r.onresult=ev=>{heard='';for(let i=0;i<ev.results.length;i++)heard+=ev.results[i][0].transcript;aiAskDraft=heard;const i=$('#aiask-q');if(i)i.value=heard};
+    r.onerror=()=>{};r.onend=()=>{askRec=null;render();if(heard.trim())askAI(heard)};r.start();render()}
+  catch(e){askRec=null;toast(L('Dictation couldn’t start.','La dictée n’a pas pu démarrer.'))}}
+document.addEventListener('click',e=>{if(e.target.closest('[data-act=aiaskMic]'))askMic()});
+
+
+/* ---------- sharing documents: with the team, into a conversation, or outside Daybook ---------- */
+function shareNoteToTeam(n){
+  if(!inTeam()){toast(L('Start or join a team first, in the Team tab.','Créez ou rejoignez d’abord une équipe, dans l’onglet Équipe.'));return null}
+  const inEd=!n&&editNote;n=n||ntCollect();if(!n.title&&!(n.body||'').trim()){toast(L('Write something first','Écrivez quelque chose d’abord'));return null}
+  if(n.team)return n;
+  const sharedN={...n,team:true,by:meId(),upd:Date.now()};save('notes',sharedN);
+  if(inEd&&editNote&&editNote.id===n.id){editNote=sharedN;ntMeta()}
+  toast(L(`Shared with ${TM.team.name}. Everyone in the team can open and edit it.`,`Partagé avec ${TM.team.name}. Toute l’équipe peut l’ouvrir et le modifier.`));return sharedN}
+function sendNotePick(btn,n){if(!inTeam()){toast(L('Start or join a team first, in the Team tab.','Créez ou rejoignez d’abord une équipe, dans l’onglet Équipe.'));return}
+  const chs=CH.filter(c=>!c.archived);if(!chs.length){toast(L('No conversation yet. Open the Team tab first.','Pas encore de conversation. Ouvrez d’abord l’onglet Équipe.'));loadChannels();return}
+  openChoice(btn,L('Send to','Envoyer à'),chs.map(c=>({v:c.id,label:chLabel(c)})),v=>sendNoteTo(v,n))}
+async function sendNoteTo(ch,n){const d=shareNoteToTeam(n||(editNote?null:undefined));if(!d)return;
+  try{await sendMsg(ch,'',null,{doc:{id:d.id,title:noteTitle(d).slice(0,120)}});const c=chFind(ch);toast(L('Sent to ','Envoyé à ')+chLabel(c))}catch(e){toast(e.message)}}
+function shareOut(n){const text=`${n.title?n.title+'\n\n':''}${n.body||''}`.trim();if(!text){toast(L('Write something first','Écrivez quelque chose d’abord'));return}
+  if(navigator.share){navigator.share({title:n.title||'Daybook',text}).catch(()=>{});return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/markdown'}));a.download=(n.title||'note').replace(/[^\p{L}\d _-]/gu,'').trim().slice(0,60)+'.md';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);toast(L('Downloaded as a file','Téléchargé en fichier'))}
+function attachMenu(btn){openChoice(btn,L('Share','Partager'),[{v:'file',label:L('A file from this device','Un fichier de cet appareil')},{v:'doc',label:L('A Daybook doc or note','Un document ou une note Daybook')}],v=>{
+  if(v==='file'){const i=$('#cv-file');if(i)i.click()}
+  else{const ns=[...N.values()].sort((a,b)=>(b.team?1:0)-(a.team?1:0)||(b.upd||0)-(a.upd||0)).slice(0,25);
+    if(!ns.length){toast(L('No docs or notes yet. Create one in Notes.','Pas encore de document ni de note. Créez-en dans Notes.'));return}
+    openChoice(btn,L('Pick a doc','Choisir un document'),ns.map(n=>({v:n.id,label:(n.team?'👥 ':'')+noteTitle(n).slice(0,50)})),id=>{const n=N.get(id);if(n)sendNoteTo(curCh,n)})}})}
+document.addEventListener('click',e=>{const a=e.target.closest('[data-act=attach]');if(a)attachMenu(a)});
 
 /* ---------- actions ---------- */
 document.addEventListener('click',e=>{

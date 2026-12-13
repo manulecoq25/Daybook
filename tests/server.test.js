@@ -165,12 +165,13 @@ function client(ip) {
         if (j.tool_choice) { res.writeHead(400, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ type: 'error', error: { type: 'invalid_request_error', message: 'tool_choice: type "tool" and "any" are not supported for this model.' } })); }
         const props = Object.keys(((j.output_config || {}).format || {}).schema ? j.output_config.format.schema.properties : {});
         assert.strictEqual(j.output_config.format.schema.additionalProperties, false);
-        const name = props.includes('answer') ? 'answer' : props.includes('status') ? 'project_review' : props.includes('summary') ? 'summary_and_tasks' : 'tidy_text';
+        const name = props.includes('actions') ? 'agenda_plan' : props.includes('answer') ? 'answer' : props.includes('status') ? 'project_review' : props.includes('summary') ? 'summary_and_tasks' : 'tidy_text';
         const input = {
           tidy_text: { text: 'Bonjour.' },
           summary_and_tasks: { summary: 'S', tasks: [{ title: 'Call Moja', due: '2026-12-16', pri: 5 }, { title: '' }] },
           project_review: { status: 'ok', risks: ['r'], tasks: [{ title: 'Kick-off', due: '2026-12-17', time: '10:00', meeting: true }] },
           answer: { answer: 'From your notes.', notes: ['n1', 'not-mine'] },
+          agenda_plan: { reply: 'ok', actions: [{ op: 'add', id: '', title: 'Meeting: Moja', due: '2026-12-18', time: '15:00', project: '', who: '', meeting: true, pri: 0 }, { op: 'move', id: 'forged', title: 'x', due: '2026-12-18', time: '', project: '', who: '', meeting: false, pri: 0 }] },
         }[name] || {};
         res.writeHead(200, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({ stop_reason: 'end_turn', content: [{ type: 'text', text: JSON.stringify(input) }] }));
@@ -196,6 +197,9 @@ function client(ip) {
       assert.deepStrictEqual(q.body.notes, ['n1']); // ids not in your notes are dropped
       assert.match(seen[3].body.messages[0].content, /Itanva audio/);
       assert.strictEqual((await A('/api/ai', { method: 'POST', body: { action: 'clean', text: '   ' } })).status, 400);
+      const pl = await A('/api/ai', { method: 'POST', body: { action: 'assist', question: 'meeting with Moja Thursday', text: '- id:t1 | Thu 2026-12-18 10:00 | Board call', ids: ['t1'] } });
+      assert.strictEqual(pl.body.actions.length, 1); assert.strictEqual(pl.body.actions[0].meet, true); // the move with an unknown id is dropped
+      assert.strictEqual((await A('/api/ai', { method: 'POST', body: { action: 'assist', question: ' ' } })).status, 400);
     } finally {
       fake.close(); delete process.env.ANTHROPIC_API_KEY; delete process.env.ANTHROPIC_BASE_URL;
     }

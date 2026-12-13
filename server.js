@@ -363,9 +363,11 @@ async function api(req, res, url) {
       today: typeof b.today === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(b.today) ? b.today : new Date().toISOString().slice(0, 10),
       lang: b.lang === 'fr' || b.lang === 'en' ? b.lang : '',
       projects: Array.isArray(b.projects) ? b.projects.filter((x) => typeof x === 'string').slice(0, 100).map((x) => x.slice(0, 60)) : [],
+      ids: Array.isArray(b.ids) ? b.ids.filter((x) => typeof x === 'string').slice(0, 1000).map((x) => x.slice(0, 100)) : [],
       people: Array.isArray(b.people) ? b.people.filter((x) => typeof x === 'string').slice(0, 50).map((x) => x.slice(0, 60)) : [],
     };
-    if (action !== 'ask' && !args.text.trim()) return send(res, 400, { error: 'There’s no text to work with yet.' });
+    if (action === 'assist' && !args.question.trim()) return send(res, 400, { error: 'Type or say what you need first.' });
+    if (action !== 'ask' && action !== 'assist' && !args.text.trim()) return send(res, 400, { error: 'There’s no text to work with yet.' });
     if (action === 'ask') {
       if (!args.question.trim()) return send(res, 400, { error: 'Type a question first.' });
       const rows = (await q("select coll, id, data from items where user_id = $1 and not deleted and coll in ('notes','projects')", [user.id])).rows;

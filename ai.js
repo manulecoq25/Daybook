@@ -180,6 +180,55 @@ Read the conversation. Summarise it briefly, list decisions actually taken, keep
       tasks: (Array.isArray(r.tasks) ? r.tasks : []).slice(0, 20).map((x, i) => ({ ...cleanTasks([x], false, true)[0], who: (b.people || []).includes(x && x.who) ? x.who : '' })).filter((x) => x.title),
     }),
   },
+  assist: {
+    model: SMART,
+    tool: {
+      name: 'agenda_plan', description: 'Return the reply and the proposed changes.',
+      input_schema: {
+        type: 'object',
+        properties: {
+          reply: { type: 'string', description: 'One or two short sentences to the user about what you propose' },
+          actions: {
+            type: 'array',
+            items: {
+              type: 'object',
+              properties: {
+                op: { type: 'string', enum: ['add', 'move', 'done'], description: 'add a new task or meeting, move an existing task (new date/time), or mark one done' },
+                id: { type: 'string', description: 'For move/done: the exact id of an existing task from the list; empty for add' },
+                title: { type: 'string', description: 'For add: short title starting with a verb or "Meeting:"; for move/done: the task title' },
+                due: { type: 'string', description: 'YYYY-MM-DD or empty' },
+                time: { type: 'string', description: 'HH:MM 24h or empty' },
+                project: { type: 'string', description: 'Exact existing project name or empty' },
+                who: { type: 'string', description: 'Exact team member name it is assigned to, or empty' },
+                meeting: { type: 'boolean', description: 'true for a meeting or call' },
+                pri: { type: 'integer', enum: [0, 1, 2] },
+              },
+              required: ['op', 'id', 'title', 'due', 'time', 'project', 'who', 'meeting', 'pri'],
+            },
+          },
+        },
+        required: ['reply', 'actions'],
+      },
+    },
+    system: (b) => `You are the planning assistant inside Daybook, the user's task and calendar app. The user is a busy founder in West Africa.
+Today is ${b.today}. Working hours are 08:00 to 18:00, Monday to Friday, unless the user says otherwise. Write the reply and new titles in ${LANGS[b.lang] || 'the language of the request'}.
+Turn the request into concrete changes to the agenda: add tasks or meetings, move existing tasks to a date and time, or mark tasks done.
+Check the agenda below before choosing times: don't overlap timed items (count meetings as 1 hour and timed tasks as 30 minutes unless said), keep some room each day, and put the most urgent or late work first.
+For "plan my day/week" requests, spread the open tasks without dates and the late ones over the coming days, at most about 6 timed items a day.
+Only use ids that appear in the agenda for move and done. Only use project names and team member names from the lists. Never invent people, facts or numbers.
+If the request is unclear or impossible, propose nothing and say what you need in the reply.`,
+    user: (b) => `Agenda and open tasks:\n"""${str(b.text, 30000)}"""\n\nProjects: ${JSON.stringify(b.projects || [])}\nTeam members: ${JSON.stringify(b.people || [])}\n\nRequest: ${str(b.question, 1500)}`,
+    clean: (r, b) => {
+      const ids = new Set(b.ids || []);
+      const actions = (Array.isArray(r.actions) ? r.actions : []).filter((x) => x && ['add', 'move', 'done'].includes(x.op)).slice(0, 30).map((x) => ({
+        op: x.op, id: x.op === 'add' ? '' : str(x.id, 100), title: str(x.title, 300).trim(),
+        due: isDate(x.due) ? x.due : '', time: isTime(x.time) ? x.time : '',
+        project: (b.projects || []).includes(x.project) ? x.project : '', who: (b.people || []).includes(x.who) ? x.who : '',
+        meet: x.meeting === true, pri: [0, 1, 2].includes(x.pri) ? x.pri : 0,
+      })).filter((x) => (x.op === 'add' ? !!x.title : ids.has(x.id)) && (x.op !== 'move' || x.due));
+      return { reply: str(r.reply, 1500), actions };
+    },
+  },
   ask: {
     model: SMART,
     tool: {

@@ -12,6 +12,8 @@ A personal planner: tasks, schedule and projects in one list, synced between you
 - **Notes:** journal (one entry per day), ideas and notes, with #tags, pinning, search and voice dictation (French or English). An idea becomes a project in one tap; lines starting with “- ” become tasks.
 - **French or English:** one switch in Settings changes every screen, dates, reminders and the daily briefing. In French, quick-add understands *demain*, *dans 3 jours*, *la semaine prochaine*, *chaque lundi*, *vendredi*. In a note, the FR/EN button beside Dictate switches the dictation language.
 - **Team:** start a team and invite people with a link (7 days, up to 20 joins). Channels, direct and group messages, files (10 MB) and 30-second voice notes, live on every device, with push notifications for direct messages and @mentions. Shared projects with their own channel, tasks assigned to people (they land in that person's Today and reminders), shared docs. Any message becomes a team task or a personal task in one tap; the AI catches you up on a conversation (summary, decisions, tasks with owners). Your own tasks and notes stay private.
+- **Ask AI** (on Today and Calendar, typed or spoken): “plan my week”, “meeting with Ama Thursday 3pm”. It reads your agenda, avoids clashes, and proposes new tasks, meetings, moves and completions that you approve.
+- **Sharing documents:** any note can be shared with the team, sent into a conversation as a card the others open and edit, or shared outside Daybook (share sheet or a downloaded file). In a conversation the paperclip offers a file from the device or a Daybook doc.
 - **AI (Claude), optional:** tidy dictated text, pull a summary and tasks out of a note, turn an idea into a project plan, ask questions across your notes, sort pasted notes into tasks, and an **AI project manager** on each project that checks progress and proposes next steps and meetings for the calendar. Nothing is added until you tick it.
 
 ## How it's built
@@ -79,8 +81,8 @@ DATABASE_URL=postgres://localhost/daybook npm start   # http://localhost:3000
 |---|---|---|
 | Reminder timing | `npm test` | 14 checks: time zones, daylight saving, snooze, no duplicates, daily briefing, French |
 | Server | `TEST_DATABASE_URL=postgres://... node tests/server.test.js` | 22 checks: first-account-only sign-up, password lockout, cross-site protection, sync, isolation between accounts, live updates, encrypted push delivery, dead-device cleanup, static file safety, AI actions against a fake Claude API, team invites, private messages, file safety, voice-note limits, shared items, removing a member |
-| App | `python3 -m http.server 8765 -d public` then `python3 tests/ui.py` | 72 checks on the page itself (capture, planning, repeats, follow-ups, reminders, notes and dictation, AI with a fake service, French, phone layout, accessibility) |
-| End to end | start the server, then `python3 tests/e2e.py http://127.0.0.1:3000` | 23 checks with a laptop and phone-sized browsers: sign-up, live sync both ways, offline queue, offline start, backup import, notes sync, notification setup, team start and join by link, live channel and direct messages, voice note phone → laptop, shared file, message → assigned task, shared project channel, phone chat layout, sign-out |
+| App | `python3 -m http.server 8765 -d public` then `python3 tests/ui.py` | 73 checks on the page itself (capture, planning, repeats, follow-ups, reminders, notes and dictation, AI with a fake service, French, phone layout, accessibility) |
+| End to end | start the server, then `python3 tests/e2e.py http://127.0.0.1:3000` | 24 checks with a laptop and phone-sized browsers: sign-up, live sync both ways, offline queue, offline start, backup import, notes sync, notification setup, team start and join by link, live channel and direct messages, voice note phone → laptop, shared file, message → assigned task, shared project channel, phone chat layout, sign-out |
 
 ## Security
 

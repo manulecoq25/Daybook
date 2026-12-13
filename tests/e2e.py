@@ -10,7 +10,11 @@ res = []
 PAGES = []
 def t(name, fn):
     try: fn(); res.append(True); print('ok  ', name)
-    except Exception as e: res.append(False); print('FAIL', name, '→', str(e).split('\n')[0][:200])
+    except Exception as e:
+        res.append(False); print('FAIL', name, '→', str(e).split('\n')[0][:200])
+        for i, pg in enumerate(PAGES):
+            try: pg.screenshot(path=f'/tmp/e2e-fail-{len(res)}-{i}.png')
+            except Exception: pass
     finally:
         for pg in PAGES:
             try: pg.evaluate("document.querySelectorAll('dialog[open]').forEach(d=>d.close())")
@@ -201,7 +205,22 @@ with sync_playwright() as pw:
         mate.wait_for_selector('#cv-in', timeout=6000); assert 'launch' in mate.inner_text('.cvh h2').lower()
     t('Team: a shared project shows for the teammate, with its own channel', team_project)
 
+    def team_share_roadmap():
+        lap.goto(BASE + '#projects'); lap.click('[data-act=newProj]'); lap.fill('#p-name', 'Festival'); lap.click('#pdf button[type=submit]')
+        lap.click('.prow:has-text("Festival")'); lap.wait_for_selector('[data-act=cadNew]')
+        lap.click('[data-act=cadNew]'); lap.fill('#cd-t', 'Festival stand-up'); lap.select_option('#cd-f', 'daily'); lap.fill('#cd-time', '23:30'); lap.click('#cdd button[type=submit]')
+        lap.click('[data-act=mileNew]'); lap.fill('#ml-t', 'Venue booked'); lap.fill('#ml-d', TODAY); lap.click('#mld button[type=submit]'); lap.wait_for_timeout(300)
+        lap.click('[data-act=editProj]'); lap.check('#p-team'); lap.click('#pdf button[type=submit]'); lap.wait_for_timeout(800)
+        mate.goto(BASE + '#today'); has(mate, 'Festival stand-up', 8000)
+        lap.click('[data-act=mileEdit]:has-text("Venue booked")'); lap.check('#ml-done'); lap.click('#mld button[type=submit]')
+        mate.goto(BASE + '#team'); ch = '.tml a.chr[href^="#team/"]:has-text("festival")'
+        mate.wait_for_selector(ch, timeout=8000); mate.click(ch)
+        mate.wait_for_selector('#cvm .mroad', timeout=8000); assert 'Milestone reached in Festival: Venue booked' in mate.inner_text('#cvm')
+        mate.click('#cvm [data-act=proj]'); has(mate, 'Venue booked', 6000); assert 'reached' in mate.inner_text('.road')
+    t('Team: sharing a project brings its meetings to everyone; a reached milestone is posted in its channel', team_share_roadmap)
+
     def team_phone_layout():
+        mate.goto(BASE + '#team'); mate.click('.tml a.chr[href^="#team/"]:has-text("general")'); mate.wait_for_selector('#cv-in')
         w = mate.evaluate('document.documentElement.scrollWidth'); assert w <= 391, w
         box = mate.locator('#cv-in').bounding_box(); assert box and box['y'] + box['height'] <= 844, box
         assert not mate.is_visible('nav')

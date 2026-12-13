@@ -615,7 +615,10 @@ def note_with(X, body, kind='note', title='', proj=''):
     return p
 
 def ai_menu(p, label):
-    p.click('#nt-ai'); p.click('#pop button:has-text("%s")' % label); p.wait_for_selector('#ai-ok:not([hidden])')
+    p.click('#nt-ai'); p.click('#pop button:has-text("%s")' % label)
+    try: p.wait_for_selector('#ai-ok:not([hidden])', timeout=15000)
+    except Exception:
+        raise AssertionError('AI sheet stalled: ' + json.dumps(p.evaluate("({open:[...document.querySelectorAll('dialog[open]')].map(d=>d.id),body:(document.querySelector('#ai-body')||{}).innerText,toast:document.querySelector('#tm').textContent,note:document.querySelector('#nt-body').value.slice(0,40),pop:document.querySelector('#pop').className})")))
 
 @test('AI', 'Tidy up dictation: preview, replace, undo')
 def _(X):

@@ -207,6 +207,32 @@ with sync_playwright() as pw:
         assert not mate.is_visible('nav')
     t('Team: on the phone the conversation fills the screen, message box in reach', team_phone_layout)
 
+    def team_signin_other_device():
+        c2 = b.new_context(viewport={'width': 1280, 'height': 860}, timezone_id='Africa/Porto-Novo')
+        d2 = c2.new_page(); PAGES.append(d2); d2.on('pageerror', lambda e: errors.append(str(e)[:200]))
+        d2.goto(BASE); d2.wait_for_selector('#auth-f')
+        assert 'Forgot your password' in d2.inner_text('#main') and not d2.locator('#a-name').count()
+        d2.fill('#a-email', 'ama@example.com'); d2.fill('#a-pass', 'password123'); d2.click('#a-in')
+        d2.wait_for_function("()=>!document.body.classList.contains('signedout')", timeout=8000)
+        d2.goto(BASE + '#team'); d2.wait_for_selector('.tml a.chr:has-text("general")', timeout=8000)
+        has(d2, 'Prepare the launch brief') if False else None
+        d2.goto(BASE + '#today'); has(d2, 'Prepare the launch brief', 6000)
+        c2.close()
+    t('Team: a teammate signs in on another device and finds her team and tasks', team_signin_other_device)
+
+    def team_reset():
+        lap.click('#gear'); lap.wait_for_selector('#s-team [data-act=resetLink]', timeout=6000)
+        lap.click('#s-team [data-act=resetLink]'); lap.wait_for_selector('#rl-l'); u = lap.input_value('#rl-l'); lap.keyboard.press('Escape'); lap.keyboard.press('Escape')
+        assert '#reset=' in u
+        mate.goto(u); mate.wait_for_selector('#rs-p:not([disabled])', timeout=6000)
+        until(mate, "() => document.querySelector('#main').innerText.includes('ama@example.com')")
+        mate.fill('#rs-p', 'fresh password 7'); mate.click('#rs-f button[type=submit]')
+        mate.wait_for_function("()=>!document.body.classList.contains('signedout')&&location.hash==='#today'", timeout=8000)
+        has(mate, 'Prepare the launch brief', 6000)
+        mate.goto(u); mate.wait_for_selector('#rs-x', timeout=6000)  # a used link doesn't work twice
+        mate.click('[data-act=rsDone]'); mate.wait_for_timeout(800)
+    t('Team: the owner makes a reset link; the teammate sets a new password on her phone', team_reset)
+
     def sign_out():
         lap.click('#gear'); lap.click('#s-out'); lap.wait_for_selector('#auth-f', timeout=6000)
         lap.reload(); lap.wait_for_selector('#auth-f')

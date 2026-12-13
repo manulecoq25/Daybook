@@ -269,6 +269,37 @@ function client(ip) {
     assert.ok(!(await T1('/api/sync?since=0')).body.rows.some((r) => r.id === 'tt1'));
     assert.strictEqual((await B('/api/team/sync?since=0')).status, 403);
   });
+  await t('team sign-in: one person’s typos don’t lock out others on the same network', async () => {
+    const office1 = client('10.9.9.9'), office2 = client('10.9.9.9');
+    for (let i = 0; i < 10; i++) await office1('/api/login', { method: 'POST', body: { email: 'ama@example.com', password: 'wrong-' + i } });
+    assert.strictEqual((await office1('/api/login', { method: 'POST', body: { email: 'ama@example.com', password: 'password123' } })).status, 429);
+    assert.strictEqual((await office2('/api/login', { method: 'POST', body: { email: 'kofi@example.com', password: 'password123' } })).status, 200);
+    assert.ok((await office2('/api/team')).body.team);
+  });
+  await t('team sign-in: owner reset link sets a new password, once, and signs out old devices', async () => {
+    assert.strictEqual((await T1('/api/team/reset-link', { method: 'POST', body: { user: kofiId } })).status, 403); // only the owner
+    assert.strictEqual((await A('/api/team/reset-link', { method: 'POST', body: { user: '00000000-0000-0000-0000-000000000000' } })).status, 404);
+    const before = (await T1('/api/me')).status; assert.strictEqual(before, 200);
+    const l = await A('/api/team/reset-link', { method: 'POST', body: { user: amaId } }); assert.strictEqual(l.status, 200);
+    assert.strictEqual((await anon('/api/reset?token=' + l.body.token)).body.email, 'ama@example.com');
+    const fresh = client('10.0.0.8');
+    assert.strictEqual((await fresh('/api/reset', { method: 'POST', body: { token: l.body.token, password: 'short' } })).status, 400);
+    const r = await fresh('/api/reset', { method: 'POST', body: { token: l.body.token, password: 'new password 9' } });
+    assert.strictEqual(r.status, 200); assert.strictEqual((await fresh('/api/team')).body.team.name, 'Babi Life');
+    assert.strictEqual((await T1('/api/me')).status, 401); // the old phone is signed out
+    assert.strictEqual((await anon('/api/reset', { method: 'POST', body: { token: l.body.token, password: 'again again 1' } })).status, 404); // used once
+    assert.strictEqual((await T1('/api/login', { method: 'POST', body: { email: 'ama@example.com', password: 'password123' } })).status, 401);
+    assert.strictEqual((await T1('/api/login', { method: 'POST', body: { email: 'ama@example.com', password: 'new password 9' } })).status, 200);
+  });
+  await t('change your own password: needs the current one; other devices sign in again', async () => {
+    const other = client('10.0.0.7');
+    assert.strictEqual((await other('/api/login', { method: 'POST', body: { email: 'ama@example.com', password: 'new password 9' } })).status, 200);
+    assert.strictEqual((await T1('/api/me/password', { method: 'POST', body: { current: 'nope nope', password: 'brand new 22' } })).status, 403);
+    assert.strictEqual((await T1('/api/me/password', { method: 'POST', body: { current: 'new password 9', password: 'brand new 22' } })).status, 200);
+    assert.strictEqual((await T1('/api/me')).status, 200); // this device stays in
+    assert.strictEqual((await other('/api/me')).status, 401); // others are signed out
+    assert.strictEqual((await other('/api/login', { method: 'POST', body: { email: 'ama@example.com', password: 'brand new 22' } })).status, 200);
+  });
   await t('team: removing someone cuts their access at once', async () => {
     assert.strictEqual((await T1('/api/team/remove', { method: 'POST', body: { user: kofiId } })).status, 403); // only the owner
     assert.strictEqual((await A('/api/team/remove', { method: 'POST', body: { user: kofiId } })).status, 200);

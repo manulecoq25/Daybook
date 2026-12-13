@@ -51,6 +51,7 @@ async function migrate() {
     create sequence if not exists rev_seq;
     create table if not exists users (id uuid primary key default gen_random_uuid(), email text unique not null, pass text not null, created_at timestamptz not null default now());
     create table if not exists sessions (token_hash text primary key, user_id uuid not null references users(id) on delete cascade, created_at timestamptz not null default now(), seen_at timestamptz not null default now());
+    create table if not exists password_resets (token_hash text primary key, user_id uuid not null references users(id) on delete cascade, created_by uuid, expires_at timestamptz not null, used boolean not null default false);
     create table if not exists items (user_id uuid not null references users(id) on delete cascade, coll text not null, id text not null, data jsonb, deleted boolean not null default false, rev bigint not null default nextval('rev_seq'), updated_at timestamptz not null default now(), primary key (user_id, coll, id));
     create index if not exists items_user_rev on items (user_id, rev);
     create table if not exists push_subs (endpoint text primary key, user_id uuid not null references users(id) on delete cascade, sub jsonb not null, tz text not null default 'UTC', ua text, updated_at timestamptz not null default now());
@@ -100,11 +101,12 @@ async function currentUser(req) {
   return r.rows[0] ? { id: r.rows[0].user_id, email: r.rows[0].email, name: r.rows[0].name || '' } : null;
 }
 
-/* Slow down password guessing: 10 failed attempts per address in 15 minutes. */
+/* Slow down password guessing: 10 failed attempts per person and address, 50 per address, in 15 minutes.
+   Counting per person means one teammate's typos can't lock out everyone on the same office or mobile network. */
 const fails = new Map();
 function limited(keys) {
   const now = Date.now();
-  return keys.some((k) => { const f = fails.get(k); return f && now - f.t < 15 * 60000 && f.n >= 10; });
+  return keys.some((k) => { const f = fails.get(k); return f && now - f.t < 15 * 60000 && f.n >= (k.startsWith('ip:') ? 50 : 10); });
 }
 function failed(keys) {
   const now = Date.now();
@@ -258,7 +260,7 @@ async function api(req, res, url) {
   if (p === '/api/login' && req.method === 'POST') {
     const b = await readJson(req, 10000);
     const email = String(b.email || '').trim().toLowerCase();
-    const keys = ['ip:' + ip]; // per address, so nobody can lock the owner out by guessing their email
+    const keys = ['ip:' + ip, 'ipe:' + ip + '|' + email]; // never per email alone, so nobody can lock someone out from elsewhere
     if (limited(keys)) return send(res, 429, { error: 'Too many attempts. Wait 15 minutes and try again.' });
     const u = (await q('select id, email, pass from users where email = $1', [email])).rows[0];
     if (!u || typeof b.password !== 'string' || !(await checkPassword(b.password, u.pass))) {
@@ -266,8 +268,29 @@ async function api(req, res, url) {
       return send(res, 401, { error: 'That email and password don’t match.' });
     }
     if (b.invite) await team.join(b.invite, u.id).catch(() => null);
+    fails.delete('ipe:' + ip + '|' + email);
     await newSession(req, res, u.id);
     return send(res, 200, { user: { id: u.id, email: u.email } });
+  }
+
+  /* Password reset with a one-time link the team owner makes (Daybook sends no email). */
+  if (p === '/api/reset' && req.method === 'GET') {
+    const t = String(url.searchParams.get('token') || '');
+    const r = t.length >= 20 && t.length <= 100 ? (await q('select u.email from password_resets r join users u on u.id = r.user_id where r.token_hash = $1 and not r.used and r.expires_at > now()', [sha(t)])).rows[0] : null;
+    return send(res, r ? 200 : 404, r ? { email: r.email } : { error: 'This reset link has expired or was already used. Ask your team owner for a new one.' });
+  }
+  if (p === '/api/reset' && req.method === 'POST') {
+    const b = await readJson(req, 5000);
+    if (limited(['ip:' + ip])) return send(res, 429, { error: 'Too many attempts. Wait 15 minutes and try again.' });
+    if (typeof b.password !== 'string' || b.password.length < 8 || b.password.length > 200) return send(res, 400, { error: 'Choose a password of at least 8 characters.' });
+    const t = String(b.token || '');
+    const r = t.length >= 20 && t.length <= 100 ? (await q('update password_resets set used = true where token_hash = $1 and not used and expires_at > now() returning user_id', [sha(t)])).rows[0] : null;
+    if (!r) { failed(['ip:' + ip]); return send(res, 404, { error: 'This reset link has expired or was already used. Ask your team owner for a new one.' }); }
+    await q('update users set pass = $1 where id = $2', [await hashPassword(b.password), r.user_id]);
+    await q('delete from sessions where user_id = $1', [r.user_id]); // sign out every device
+    const u = (await q('select id, email, name from users where id = $1', [r.user_id])).rows[0];
+    await newSession(req, res, u.id);
+    return send(res, 200, { user: u });
   }
 
   const user = await currentUser(req);
@@ -279,6 +302,19 @@ async function api(req, res, url) {
   }
   if (!user) return send(res, 401, { error: 'Not signed in' });
 
+  if (p === '/api/me/password' && req.method === 'POST') {
+    if (!user) return send(res, 401, { error: 'Sign in first' });
+    const b = await readJson(req, 5000);
+    const k = ['ipe:' + ip + '|' + user.email];
+    if (limited(k)) return send(res, 429, { error: 'Too many attempts. Wait 15 minutes and try again.' });
+    const row = (await q('select pass from users where id = $1', [user.id])).rows[0];
+    if (typeof b.current !== 'string' || !(await checkPassword(b.current, row.pass))) { failed(k); return send(res, 403, { error: 'Your current password isn’t right.' }); }
+    if (typeof b.password !== 'string' || b.password.length < 8 || b.password.length > 200) return send(res, 400, { error: 'Choose a new password of at least 8 characters.' });
+    await q('update users set pass = $1 where id = $2', [await hashPassword(b.password), user.id]);
+    const cur = sha(cookies(req).db_s || '');
+    await q('delete from sessions where user_id = $1 and token_hash <> $2', [user.id, cur]); // other devices sign in again
+    return send(res, 200, { ok: true });
+  }
   if (p === '/api/logout' && req.method === 'POST') {
     const t = cookies(req).db_s;
     if (t) await q('delete from sessions where token_hash = $1', [sha(t)]);

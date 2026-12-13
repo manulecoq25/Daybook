@@ -141,6 +141,16 @@ module.exports = function makeTeam({ q, pool, readJson, send, emit, pushTo }) {
       await q("insert into invites (token_hash, team_id, created_by, expires_at) values ($1, $2, $3, now() + interval '7 days')", [sha(token), team.id, user.id]);
       return send(res, 200, { token, days: 7, uses: 20 }), true;
     }
+    if (p === '/api/team/reset-link' && req.method === 'POST') {
+      const b = await readJson(req, 2000);
+      if (!owner) return send(res, 403, { error: 'Only the team owner can make a password reset link.' }), true;
+      const m = isUuid(b.user) ? (await q('select u.email from team_members tm join users u on u.id = tm.user_id where tm.team_id = $1 and tm.user_id = $2', [team.id, b.user])).rows[0] : null;
+      if (!m) return send(res, 404, { error: 'That person isn’t in your team.' }), true;
+      const token = crypto.randomBytes(24).toString('base64url');
+      await q('update password_resets set used = true where user_id = $1 and not used', [b.user]); // one live link per person
+      await q("insert into password_resets (token_hash, user_id, created_by, expires_at) values ($1, $2, $3, now() + interval '24 hours')", [sha(token), b.user, user.id]);
+      return send(res, 200, { token, email: m.email, hours: 24 }), true;
+    }
     if (p === '/api/team/rename' && req.method === 'POST') {
       const b = await readJson(req, 2000); const name = clean(b.name, 60);
       if (!owner || !name) return send(res, owner ? 400 : 403, { error: owner ? 'Give your team a name.' : 'Only the team owner can rename the team.' }), true;

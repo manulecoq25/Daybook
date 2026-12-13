@@ -38,7 +38,7 @@ Daybook runs as two Render pieces on one Postgres instance named **Daybook**:
 
 | Piece | Plan | Job |
 |---|---|---|
-| `daybook` web service | Free | The app, accounts, sync. Sleeps after 15 idle minutes; the app shows your tasks from the device at once while it wakes (about a minute). |
+| `daybook` web service | Starter (about $7 a month) | The app, accounts, sync, team messages. Always on, so it never shows Render's wake-up screen. |
 | `daybook-reminders` cron job | Pay per minute ($1/month minimum) | Every 5 minutes: sends due reminders and the daily briefing. |
 | `Daybook` Postgres | Basic | Your data. Created separately in the dashboard; `render.yaml` links to it by name. |
 

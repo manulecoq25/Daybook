@@ -22,7 +22,7 @@ def has(page, text, ms=4000):
     until(page, f"() => document.querySelector('#main').innerText.includes({json.dumps(text)})", ms)
 
 with sync_playwright() as pw:
-    b = pw.chromium.launch(channel='chromium')  # full Chromium: honours notification permission
+    b = pw.chromium.launch(channel='chromium', args=['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'])  # full Chromium: honours notification permission
     lap_c = b.new_context(viewport={'width': 1280, 'height': 860}, timezone_id='Africa/Porto-Novo')
     ph_c = b.new_context(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True, timezone_id='Africa/Porto-Novo')
     lap, ph = lap_c.new_page(), ph_c.new_page()
@@ -114,6 +114,85 @@ with sync_playwright() as pw:
             ph.goto(BASE + '#' + v); ph.wait_for_timeout(120)
             w = ph.evaluate('document.documentElement.scrollWidth'); assert w <= 391, f'{v}: {w}px'
     t('Phone: no sideways scrolling on any view', no_overflow)
+
+    # ---------------- team ----------------
+    import datetime as _dt
+    TODAY = (_dt.datetime.now(_dt.timezone.utc) + _dt.timedelta(hours=1)).strftime('%Y-%m-%d')
+    mate_c = b.new_context(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True, timezone_id='Africa/Porto-Novo', permissions=['microphone'])
+    mate = mate_c.new_page(); PAGES.append(mate); mate.on('pageerror', lambda e: errors.append(str(e)[:200]))
+    lap_c.grant_permissions(['microphone'])
+    link = {}
+
+    def team_start():
+        lap.goto(BASE + '#team'); lap.wait_for_selector('#tmf')
+        lap.fill('#tm-name', 'Babi Life'); lap.fill('#tm-me', 'Charles'); lap.click('#tmf button[type=submit]')
+        lap.wait_for_selector('#cv-in', timeout=6000); assert 'general' in lap.inner_text('.cvh')
+        lap.click('.tml [data-act=invite]'); lap.wait_for_selector('#iv-l'); link['u'] = lap.input_value('#iv-l')
+        assert '#join=' in link['u']; lap.keyboard.press('Escape')
+    t('Team: owner starts a team and gets an invitation link', team_start)
+
+    def team_join():
+        mate.goto(link['u']); mate.wait_for_selector('#a-name', timeout=6000)
+        until(mate, "() => document.querySelector('#main').innerText.includes('Join Babi Life')")
+        mate.fill('#a-name', 'Ama'); mate.fill('#a-email', 'ama@example.com'); mate.fill('#a-pass', 'password123'); mate.click('#a-in')
+        mate.wait_for_selector('.tml a.chr:has-text("general")', timeout=8000)
+        lap.reload(); lap.wait_for_selector('.tml'); until(lap, "() => document.querySelector('.tml').innerText.includes('Ama')")
+    t('Team: a teammate joins from the link on her phone', team_join)
+
+    def team_chat():
+        mate.click('.tml a.chr:has-text("general")'); mate.wait_for_selector('#cv-in')
+        mate.fill('#cv-in', 'Bonjour l’équipe, on lance quand ?'); mate.click('#cvf button[type=submit]')
+        has(lap, 'Bonjour l’équipe', 5000)
+        lap.fill('#cv-in', 'Lundi. @Ama tu prépares le brief ?'); lap.press('#cv-in', 'Enter')
+        has(mate, 'tu prépares le brief', 5000)
+    t('Team: channel messages arrive live both ways', team_chat)
+
+    def team_dm():
+        lap.click('.tml button.chr:has-text("Ama")'); lap.wait_for_selector('#cv-in')
+        until(lap, "() => document.querySelector('.cvh h2').innerText.includes('Ama')")
+        lap.fill('#cv-in', 'Private: budget is 2M'); lap.press('#cv-in', 'Enter'); has(lap, 'budget is 2M')
+        mate.goto(BASE + '#team'); mate.wait_for_selector('.tml')
+        until(mate, "() => [...document.querySelectorAll('.tml a.chr.un')].some(a => a.innerText.includes('Charles'))", 6000)
+        until(mate, "() => !!document.querySelector('nav [data-tab=team] .num')")
+        mate.click('.tml a.chr:has-text("Charles")'); has(mate, 'budget is 2M')
+    t('Team: direct message, with unread badges on the phone', team_dm)
+
+    def team_voice():
+        mate.click('[data-act=recStart]'); mate.wait_for_selector('.recbar'); mate.wait_for_timeout(1600)
+        assert mate.inner_text('#rec-t').startswith('0:0')
+        mate.click('[data-act=recSend]')
+        lap.wait_for_selector('#cvm .voice audio', timeout=8000)
+        dur = lap.inner_text('#cvm .voice .num'); assert dur.startswith('0:0'), dur
+    t('Team: a voice note recorded on the phone plays on the laptop', team_voice)
+
+    def team_file():
+        lap.set_input_files('#cv-file', files=[{'name': 'launch-brief.txt', 'mimeType': 'text/plain', 'buffer': b'Launch on Monday'}])
+        lap.wait_for_selector('.att'); lap.click('#cvf button[type=submit]')
+        mate.wait_for_selector('#cvm .fchip:has-text("launch-brief.txt")', timeout=6000)
+    t('Team: a document shared on the laptop shows on the phone', team_file)
+
+    def team_task():
+        msg = lap.locator('#cvm .msg', has=lap.locator('audio')).first
+        msg.hover(); msg.locator('[data-act=msgMenu]').click()
+        lap.click('#pop button:has-text("Make a team task")'); lap.wait_for_selector('#tk-t')
+        lap.fill('#tk-t', 'Prepare the launch brief'); lap.select_option('#tk-who', label='Ama'); lap.fill('#tk-due', TODAY)
+        lap.click('#tkd button[type=submit]'); has(lap, 'Prepare the launch brief')
+        mate.goto(BASE + '#today'); has(mate, 'Prepare the launch brief', 6000); has(mate, 'from Charles')
+    t('Team: a message becomes a task assigned to Ama; it lands in her Today', team_task)
+
+    def team_project():
+        lap.goto(BASE + '#projects'); lap.click('[data-act=newProj]'); lap.fill('#p-name', 'Launch'); lap.check('#p-team'); lap.click('#pdf button[type=submit]')
+        mate.goto(BASE + '#projects'); has(mate, 'Launch', 6000)
+        assert 'Team' in mate.inner_text('.plv')
+        mate.click('.prow:has-text("Launch")'); mate.click('[data-act=projChat]')
+        mate.wait_for_selector('#cv-in', timeout=6000); assert 'launch' in mate.inner_text('.cvh h2').lower()
+    t('Team: a shared project shows for the teammate, with its own channel', team_project)
+
+    def team_phone_layout():
+        w = mate.evaluate('document.documentElement.scrollWidth'); assert w <= 391, w
+        box = mate.locator('#cv-in').bounding_box(); assert box and box['y'] + box['height'] <= 844, box
+        assert not mate.is_visible('nav')
+    t('Team: on the phone the conversation fills the screen, message box in reach', team_phone_layout)
 
     def sign_out():
         lap.click('#gear'); lap.click('#s-out'); lap.wait_for_selector('#auth-f', timeout=6000)

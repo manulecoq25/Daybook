@@ -11,6 +11,7 @@ A personal planner: tasks, schedule and projects in one list, synced between you
 - **Checklists inside tasks**, with progress shown on the task.
 - **Notes:** journal (one entry per day), ideas and notes, with #tags, pinning, search and voice dictation (French or English). An idea becomes a project in one tap; lines starting with “- ” become tasks.
 - **French or English:** one switch in Settings changes every screen, dates, reminders and the daily briefing. In French, quick-add understands *demain*, *dans 3 jours*, *la semaine prochaine*, *chaque lundi*, *vendredi*. In a note, the FR/EN button beside Dictate switches the dictation language.
+- **Team:** start a team and invite people with a link (7 days, up to 20 joins). Channels, direct and group messages, files (10 MB) and 30-second voice notes, live on every device, with push notifications for direct messages and @mentions. Shared projects with their own channel, tasks assigned to people (they land in that person's Today and reminders), shared docs. Any message becomes a team task or a personal task in one tap; the AI catches you up on a conversation (summary, decisions, tasks with owners). Your own tasks and notes stay private.
 - **AI (Claude), optional:** tidy dictated text, pull a summary and tasks out of a note, turn an idea into a project plan, ask questions across your notes, sort pasted notes into tasks, and an **AI project manager** on each project that checks progress and proposes next steps and meetings for the calendar. Nothing is added until you tick it.
 
 ## How it's built
@@ -21,6 +22,7 @@ A personal planner: tasks, schedule and projects in one list, synced between you
 | `server.js` | Node server with two dependencies (`pg`, `web-push`): serves the app, accounts, sync API, live updates and the reminder sender |
 | `reminders.js` | Which reminders are due, in each person's own time zone, in French or English |
 | `ai.js` | The AI actions, calling the Claude API with `ANTHROPIC_API_KEY` |
+| `team.js` | Teams, invites, channels, messages, files and voice notes (stored in Postgres), shared projects/tasks/docs |
 | `render.yaml` | Render Blueprint: one web service and one Postgres database |
 
 The server creates its own tables and push keys on first start. Nothing secret lives in this repository.
@@ -76,9 +78,9 @@ DATABASE_URL=postgres://localhost/daybook npm start   # http://localhost:3000
 | Suite | Command | What it checks |
 |---|---|---|
 | Reminder timing | `npm test` | 14 checks: time zones, daylight saving, snooze, no duplicates, daily briefing, French |
-| Server | `TEST_DATABASE_URL=postgres://... node tests/server.test.js` | 17 checks: first-account-only sign-up, password lockout, cross-site protection, sync, isolation between accounts, live updates, encrypted push delivery, dead-device cleanup, static file safety, AI actions against a fake Claude API |
+| Server | `TEST_DATABASE_URL=postgres://... node tests/server.test.js` | 22 checks: first-account-only sign-up, password lockout, cross-site protection, sync, isolation between accounts, live updates, encrypted push delivery, dead-device cleanup, static file safety, AI actions against a fake Claude API, team invites, private messages, file safety, voice-note limits, shared items, removing a member |
 | App | `python3 -m http.server 8765 -d public` then `python3 tests/ui.py` | 72 checks on the page itself (capture, planning, repeats, follow-ups, reminders, notes and dictation, AI with a fake service, French, phone layout, accessibility) |
-| End to end | start the server, then `python3 tests/e2e.py http://127.0.0.1:3000` | 14 checks with a laptop and an iPhone-sized browser: sign-up, live sync both ways, offline queue, offline start, backup import, notes sync, notification setup, sign-out |
+| End to end | start the server, then `python3 tests/e2e.py http://127.0.0.1:3000` | 23 checks with a laptop and phone-sized browsers: sign-up, live sync both ways, offline queue, offline start, backup import, notes sync, notification setup, team start and join by link, live channel and direct messages, voice note phone → laptop, shared file, message → assigned task, shared project channel, phone chat layout, sign-out |
 
 ## Security
 
@@ -87,4 +89,5 @@ DATABASE_URL=postgres://localhost/daybook npm start   # http://localhost:3000
 - 10 failed sign-ins from one address lock that address for 15 minutes.
 - Every write needs a custom header, which other sites can't send; strict Content-Security-Policy; no framing.
 - Each account reads and writes only its own rows.
+- Team members only reach their team's channels; direct and group messages only their members. Files are served with `Content-Disposition: attachment` unless they are images, audio, video or PDF, and always with a sandboxing Content-Security-Policy. Removing someone cuts their access at once.
 - The AI key lives only in Render's environment, never in the code or the browser. “Ask your notes” sends only your own notes.

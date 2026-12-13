@@ -143,6 +143,35 @@ Don't repeat tasks that already exist. Don't invent facts, names or numbers that
       tasks: cleanTasks(r.tasks, false, true).slice(0, 10),
     }),
   },
+  thread: {
+    model: SMART,
+    tool: {
+      name: 'catch_up', description: 'Return the catch-up.',
+      input_schema: {
+        type: 'object',
+        properties: {
+          summary: { type: 'string', description: 'What was discussed, 2 to 4 short sentences' },
+          decisions: { type: 'array', items: { type: 'string' }, description: 'Decisions taken, one short line each' },
+          ideas: { type: 'array', items: { type: 'string' }, description: 'Ideas worth keeping from a brainstorm, one line each' },
+          tasks: {
+            type: 'array', description: 'Action items agreed or clearly needed',
+            items: { ...TASK, properties: { ...TASK.properties, who: { type: 'string', description: 'Exact name of the team member who owns it, or empty' }, meeting: { type: 'boolean' } } },
+          },
+        },
+        required: ['summary', 'decisions', 'tasks'],
+      },
+    },
+    system: (b) => `You help a small team keep up with their conversations and turn talk into action. Today is ${b.today}.
+Team members: ${JSON.stringify(b.people || [])}. Write in ${LANGS[b.lang] || 'the language of the conversation'}.
+Read the conversation. Summarise it briefly, list decisions actually taken, keep good ideas if it was a brainstorm, and list action items with an owner (exact member name) when the conversation says or clearly implies who, and dates only when said. Mark meetings or calls with meeting true. Don't invent anything.`,
+    user: (b) => `Conversation:\n"""${str(b.text, 40000)}"""`,
+    clean: (r, b) => ({
+      summary: str(r.summary, 2000),
+      decisions: (Array.isArray(r.decisions) ? r.decisions : []).filter((x) => typeof x === 'string').slice(0, 10).map((x) => x.slice(0, 300)),
+      ideas: (Array.isArray(r.ideas) ? r.ideas : []).filter((x) => typeof x === 'string').slice(0, 10).map((x) => x.slice(0, 300)),
+      tasks: (Array.isArray(r.tasks) ? r.tasks : []).slice(0, 20).map((x, i) => ({ ...cleanTasks([x], false, true)[0], who: (b.people || []).includes(x && x.who) ? x.who : '' })).filter((x) => x.title),
+    }),
+  },
   ask: {
     model: SMART,
     tool: {

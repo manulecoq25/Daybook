@@ -10,6 +10,7 @@ const { Pool, Client } = require('pg');
 const webpush = require('web-push');
 const { plan } = require('./reminders');
 const ai = require('./ai');
+const makeTeam = require('./team');
 
 const PORT = Number(process.env.PORT) || 3000;
 const PUB = path.join(__dirname, 'public');
@@ -41,6 +42,8 @@ async function ensureDatabase() {
 }
 const pool = new Pool({ connectionString: dbUrl(), ssl: SSL, max: 5 });
 const q = (text, params) => pool.query(text, params);
+// eslint-disable-next-line no-use-before-define
+const team = makeTeam({ q, pool, readJson: (...a) => readJson(...a), send: (...a) => send(...a), emit: (...a) => emit(...a), pushTo: (...a) => pushTo(...a) });
 
 async function migrate() {
   await ensureDatabase();
@@ -53,7 +56,7 @@ async function migrate() {
     create table if not exists push_subs (endpoint text primary key, user_id uuid not null references users(id) on delete cascade, sub jsonb not null, tz text not null default 'UTC', ua text, updated_at timestamptz not null default now());
     create table if not exists push_log (user_id uuid not null, key text not null, sent_at timestamptz not null default now(), primary key (user_id, key));
     create table if not exists kv (k text primary key, v jsonb not null);
-  `);
+  ` + team.SCHEMA);
 }
 
 /* ---------- passwords and sessions ---------- */
@@ -93,8 +96,8 @@ async function currentUser(req) {
   const t = cookies(req).db_s;
   if (!t || t.length > 100) return null;
   const r = await q(`update sessions set seen_at = now() where token_hash = $1
-                     returning user_id, (select email from users where id = user_id) as email`, [sha(t)]);
-  return r.rows[0] ? { id: r.rows[0].user_id, email: r.rows[0].email } : null;
+                     returning user_id, (select email from users where id = user_id) as email, (select name from users where id = user_id) as name`, [sha(t)]);
+  return r.rows[0] ? { id: r.rows[0].user_id, email: r.rows[0].email, name: r.rows[0].name || '' } : null;
 }
 
 /* Slow down password guessing: 10 failed attempts per address in 15 minutes. */
@@ -110,8 +113,9 @@ function failed(keys) {
 
 /* ---------- live updates (server-sent events) ---------- */
 const streams = new Map(); // user id -> Set of responses
-function notify(userId, rev) {
-  for (const res of streams.get(userId) || []) res.write(`event: change\ndata: ${rev}\n\n`);
+function notify(userId, rev) { emit(userId, 'change', rev); }
+function emit(userId, event, data) {
+  for (const res of streams.get(userId) || []) res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
 }
 
 /* ---------- push ---------- */
@@ -141,6 +145,11 @@ async function sendTo(subs, payload) {
   }
   return sent;
 }
+async function pushTo(userIds, payload) {
+  if (!userIds.length) return 0;
+  const subs = (await q('select endpoint, sub from push_subs where user_id = any($1::uuid[])', [userIds])).rows;
+  return sendTo(subs, payload);
+}
 async function runReminders(now = Date.now()) {
   const lock = await pool.connect();
   try {
@@ -157,7 +166,7 @@ async function remindersLocked(lock, now) {
     for (const s of subs) { if (!byUser.has(s.user_id)) byUser.set(s.user_id, []); byUser.get(s.user_id).push(s); }
     for (const [uid, list] of byUser) {
       const items = (await lock.query("select coll, id, data from items where user_id = $1 and not deleted and coll in ('tasks','meta')", [uid])).rows;
-      const tasks = items.filter((r) => r.coll === 'tasks').map((r) => Object.assign({}, r.data, { id: r.id }));
+      const tasks = items.filter((r) => r.coll === 'tasks').map((r) => Object.assign({}, r.data, { id: r.id })).concat(await team.assignedTasks(lock, uid));
       const settingsRow = items.find((r) => r.coll === 'meta' && r.id === 'settings');
       const sentRows = (await lock.query("select key from push_log where user_id = $1 and sent_at > now() - interval '2 days'", [uid])).rows;
       const due = plan(tasks, settingsRow ? settingsRow.data : {}, list[0].tz, now, new Set(sentRows.map((r) => r.key)));
@@ -182,7 +191,7 @@ function aiLimited(uid) {
 /* ---------- HTTP ---------- */
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.webmanifest': 'application/manifest+json',
   '.json': 'application/json', '.png': 'image/png', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8', '.svg': 'image/svg+xml' };
-const CSP = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'";
+const CSP = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'";
 function base(res) {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Referrer-Policy', 'same-origin');
@@ -232,9 +241,13 @@ async function api(req, res, url) {
     if (!validEmail(email) || typeof b.password !== 'string' || b.password.length < 8 || b.password.length > 200)
       return send(res, 400, { error: 'Enter a valid email and a password of at least 8 characters.' });
     const count = (await q('select count(*)::int as n from users')).rows[0].n;
-    if (count > 0 && !openSignup()) return send(res, 403, { error: 'This Daybook already has its owner. Sign in instead.' });
+    const inv = b.invite ? await team.inviteTeam(b.invite) : null;
+    if (b.invite && !inv) return send(res, 403, { error: 'This invitation has expired or was used up. Ask for a new link.' });
+    if (count > 0 && !openSignup() && !inv) return send(res, 403, { error: 'This Daybook already has its owner. Sign in instead.' });
     try {
-      const u = (await q('insert into users (email, pass) values ($1, $2) returning id, email', [email, await hashPassword(b.password)])).rows[0];
+      const name = typeof b.name === 'string' ? b.name.trim().slice(0, 60) : '';
+      const u = (await q('insert into users (email, pass, name) values ($1, $2, $3) returning id, email, name', [email, await hashPassword(b.password), name])).rows[0];
+      if (inv) await team.join(b.invite, u.id);
       await newSession(req, res, u.id);
       return send(res, 200, { user: u });
     } catch (e) {
@@ -252,11 +265,13 @@ async function api(req, res, url) {
       failed(keys);
       return send(res, 401, { error: 'That email and password don’t match.' });
     }
+    if (b.invite) await team.join(b.invite, u.id).catch(() => null);
     await newSession(req, res, u.id);
     return send(res, 200, { user: { id: u.id, email: u.email } });
   }
 
   const user = await currentUser(req);
+  if (await team.handle(req, res, url, user)) return;
   if (p === '/api/me') {
     if (user) return send(res, 200, { user });
     const count = (await q('select count(*)::int as n from users')).rows[0].n;
@@ -348,6 +363,7 @@ async function api(req, res, url) {
       today: typeof b.today === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(b.today) ? b.today : new Date().toISOString().slice(0, 10),
       lang: b.lang === 'fr' || b.lang === 'en' ? b.lang : '',
       projects: Array.isArray(b.projects) ? b.projects.filter((x) => typeof x === 'string').slice(0, 100).map((x) => x.slice(0, 60)) : [],
+      people: Array.isArray(b.people) ? b.people.filter((x) => typeof x === 'string').slice(0, 50).map((x) => x.slice(0, 60)) : [],
     };
     if (action !== 'ask' && !args.text.trim()) return send(res, 400, { error: 'There’s no text to work with yet.' });
     if (action === 'ask') {

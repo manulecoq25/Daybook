@@ -536,9 +536,8 @@ def _(X):
     c = X.ctx(); p = X.page(c, MON + 'T09:00:00')
     p.goto(URL + '#notes'); p.click('.nq [data-act=newNote][data-k=note]')
     p.fill('#nt-title', 'Moja call'); p.fill('#nt-body', 'Go-live end of January #moja'); p.wait_for_timeout(900)
-    p.click('[data-act=ntClose]'); p.wait_for_timeout(150)
-    assert any(n['title'] == 'Moja call' for n in st(p)['N'])
-    assert 'Moja call' in p.inner_text('#main') and '#moja' in p.inner_text('#main')
+    p.click('[data-act=ntClose]')
+    p.wait_for_function("()=>__daybook.state().N.some(n=>n.title==='Moja call')&&document.querySelector('#main').innerText.includes('#moja')", timeout=4000)
 
 @test('Notes', 'An empty note is thrown away')
 def _(X):

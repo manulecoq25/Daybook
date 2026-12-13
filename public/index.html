@@ -66,7 +66,7 @@ nav a:hover{background:var(--sunk);color:var(--text)}
 nav a[aria-current=page]{background:var(--surface);color:var(--text);box-shadow:0 0 0 1px var(--line)}
 nav a .num{margin-left:auto;font-weight:400;font-size:.85rem;color:var(--text-muted)}
 nav a .num.late{color:var(--danger);font-weight:700}
-nav .more{margin-top:var(--s2)}
+nav .more{margin-top:var(--s1)}nav a.more:first-of-type{margin-top:var(--s3)}
 .plist h3{font-family:var(--sans);font-size:.8rem;font-weight:700;color:var(--text-muted);margin:0 var(--s3) var(--s1)}
 .plist a{display:flex;align-items:center;gap:var(--s2);min-height:36px;padding:0 var(--s3);border-radius:var(--r1);color:var(--text);text-decoration:none;font-size:.92rem}
 .plist a:hover{background:var(--sunk)}
@@ -417,6 +417,79 @@ dialog h3{font-size:1rem;margin:var(--s5) 0 var(--s2)}
 .risks{margin:0;padding-left:1.2em;color:var(--text-muted)}.risks li{margin:2px 0}
 #nt-lang{height:36px;min-width:44px;justify-content:center;font-variant-numeric:tabular-nums;letter-spacing:.04em}
 #nt-ai{display:inline-flex;align-items:center;gap:6px}
+/* team */
+.tg{display:inline-block;font:700 .7rem/1.6 var(--sans);color:var(--text-muted);background:var(--sunk);border-radius:6px;padding:0 6px;vertical-align:.1em}
+.av{display:inline-grid;place-items:center;flex:none;width:32px;height:32px;border-radius:50%;background:var(--c);color:#fff;font:700 .78rem/1 var(--sans);letter-spacing:.02em}
+.av.sm{width:24px;height:24px;font-size:.66rem}.av.xs{width:16px;height:16px;font-size:.5rem}
+.tm{display:grid;grid-template-columns:260px minmax(0,1fr);gap:var(--s4);align-items:start}
+.tml{background:var(--surface);border-radius:var(--r3);padding:var(--s3);position:sticky;top:var(--s3);max-height:calc(100dvh - 120px);overflow:auto}
+.tmh{display:flex;align-items:center;justify-content:space-between;padding:0 0 var(--s2) var(--s2)}
+.tmh b{font-family:var(--serif);font-weight:400;font-size:1.15rem}
+.tml .lb{display:block;margin:var(--s3) var(--s2) 2px}
+.chr{display:flex;align-items:center;gap:var(--s2);width:100%;min-height:40px;padding:0 var(--s2);border:0;background:none;border-radius:var(--r1);color:var(--text-muted);text-decoration:none;font-size:.94rem;text-align:left}
+.chr:hover{background:var(--sunk);color:var(--text)}
+.chr.on{background:var(--accent-soft);color:var(--text)}
+.chr.un{color:var(--text);font-weight:700}
+.chr .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chr .hash{width:24px;text-align:center;flex:none;font-weight:700;display:grid;place-items:center}
+.chr .num{background:var(--accent);color:var(--on-accent);border-radius:9px;min-width:20px;height:20px;padding:0 6px;font-size:.74rem;display:grid;place-items:center}
+.lnk.sm{font-size:.86rem;min-height:36px;padding:0 var(--s2)}
+.cv{display:flex;flex-direction:column;background:var(--surface);border-radius:var(--r3);height:calc(100dvh - 118px);min-height:420px;overflow:hidden}
+@media(min-width:960px){body.teamview .add{display:none}body.teamview main{padding-bottom:var(--s3)}}
+.cvh{display:flex;align-items:center;gap:var(--s1);padding:var(--s2) var(--s3) var(--s2) var(--s4);border-bottom:1px solid var(--line)}
+.cvh h2{font-size:1.15rem}.cvh p{margin:0;font-size:.82rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cvh .back{display:none}
+.cvh .btn{display:inline-flex;align-items:center;gap:4px}
+.cvm{flex:1;overflow-y:auto;padding:var(--s3) var(--s4);overscroll-behavior:contain}
+.cvm .more{text-align:center;margin:0 0 var(--s2)}
+.dsep{display:flex;align-items:center;gap:var(--s3);margin:var(--s4) 0 var(--s2);font-size:.76rem;font-weight:700;color:var(--text-muted)}
+.dsep::before,.dsep::after{content:"";flex:1;height:1px;background:var(--line)}
+.sys{text-align:center;color:var(--text-muted);font-size:.86rem;margin:var(--s3) 0}
+.msg{position:relative;padding:var(--s1) 44px var(--s1) 40px;border-radius:var(--r1)}
+.msg:hover{background:var(--bg)}
+.msg .mh{display:flex;align-items:baseline;gap:var(--s2);margin:var(--s2) 0 0 -40px}
+.msg .mh .av{align-self:flex-start;margin-top:2px}
+.msg .mh b{font-size:.92rem}.msg .mh time,.msg .mh span{font-size:.74rem}
+.msg .mb{margin-top:-2px}
+.msg:not(.cont) .mb{margin-top:-8px}
+.mt2{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.45}
+.mt2 a{color:var(--accent)}
+.men{color:var(--accent)}
+.msg .mm{position:absolute;right:2px;top:2px;opacity:0;width:36px;height:36px}
+.msg:hover .mm,.msg .mm:focus-visible{opacity:1}
+@media(hover:none){.msg .mm{opacity:.55}}
+.mimg{display:block;margin-top:var(--s1)}.mimg img{max-width:min(320px,100%);max-height:260px;border-radius:var(--r2);display:block}
+.voice{display:flex;align-items:center;gap:var(--s2);margin-top:var(--s1);color:var(--text-muted)}.voice audio{height:40px;max-width:260px}
+.fchip{display:inline-flex;align-items:center;gap:var(--s2);margin-top:var(--s1);padding:var(--s2) var(--s3);border:1px solid var(--line);border-radius:var(--r2);color:var(--text);text-decoration:none;max-width:100%}
+.fchip span:nth-child(2){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mtask{display:flex;align-items:center;gap:var(--s2);margin-top:var(--s1);padding:var(--s2) var(--s3);background:var(--accent-soft);border-radius:var(--r2);font-size:.9rem}
+.cvf{border-top:1px solid var(--line);padding:var(--s2) var(--s3)}
+.cvrow{display:flex;align-items:flex-end;gap:var(--s1)}
+#cv-in{flex:1;resize:none;border:1px solid var(--line);border-radius:var(--r2);background:var(--bg);padding:10px var(--s3);font-size:16px;line-height:1.4;min-height:44px;max-height:160px}
+#cv-in:focus{outline:none;border-color:var(--text)}
+.cvrow .btn{height:44px}
+.att{display:flex;align-items:center;gap:var(--s2);font-size:.88rem;margin-bottom:var(--s1)}
+.recbar{display:flex;align-items:center;gap:var(--s2);padding:var(--s3) var(--s4);border-top:1px solid var(--line)}
+.recdot{width:12px;height:12px;border-radius:50%;background:var(--danger);animation:pulse 1.2s ease-in-out infinite}
+.grow{flex:1}
+.ppl{max-height:220px;overflow:auto}
+.files li{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2);padding:var(--s2) 0;border-bottom:1px solid var(--line)}
+.mem li{display:flex;align-items:center;gap:var(--s3);padding:var(--s2) 0}
+@media(max-width:860px){
+  .tm{grid-template-columns:minmax(0,1fr)}
+  .tm.has .tml{display:none}.tm:not(.has) .tmc{display:none}
+  .tml{position:static;max-height:none;padding:var(--s2)}
+  .cvh .back{display:grid}
+  .tmh b{visibility:hidden}
+  .hide-sm{display:none}
+}
+@media(max-width:959px){
+  body.chatting nav,body.chatting #fab{display:none}
+  body.chatting .shell{padding-bottom:0}
+  body.chatting .cv{height:calc(100dvh - 76px - env(safe-area-inset-top,0px));border-radius:var(--r3) var(--r3) 0 0}
+  body.chatting main{padding-bottom:0}
+  body.chatting .cvf{padding-bottom:calc(var(--s2) + env(safe-area-inset-bottom,0px))}
+}
 #pop{position:fixed;z-index:12;background:var(--raised);border-radius:var(--r2);box-shadow:0 0 0 1px var(--line),0 10px 30px rgba(8,16,28,.22);padding:var(--s1);min-width:220px;max-height:calc(100% - 16px);overflow:auto;display:none}
 #pop.on{display:block}
 #pop button{display:flex;width:100%;justify-content:space-between;align-items:center;gap:var(--s3);text-align:left;background:none;border:0;min-height:44px;padding:0 var(--s3);border-radius:var(--r1);font-size:.95rem}
@@ -460,6 +533,7 @@ dialog.full form{display:flex;flex-direction:column;height:100%;padding:0}
     <div class="f"><label for="e-proj">Project</label><select id="e-proj"></select></div>
     <div class="f"><label for="e-pri">Priority</label><select id="e-pri"><option value="0">Normal</option><option value="1">High</option><option value="2">Urgent</option></select></div>
   </div>
+  <div class="f" id="e-whow" hidden><label for="e-who">Assigned to</label><select id="e-who"></select></div>
   <span class="lb">Checklist</span>
   <ul class="cl" id="e-steps"></ul>
   <div class="f"><input id="e-step-new" placeholder="Add a step and press Enter" aria-label="Add a checklist step" autocomplete="off"></div>
@@ -486,6 +560,7 @@ dialog.full form{display:flex;flex-direction:column;height:100%;padding:0}
   </div>
   <div class="f"><label for="p-stage">Contract stage</label><select id="p-stage"></select></div>
   <div class="f"><label for="p-notes">Notes</label><textarea id="p-notes"></textarea></div>
+  <label class="chk" id="p-teamw"><input type="checkbox" id="p-team"> <span id="p-teaml">Shared with the team</span></label>
   <label class="chk"><input type="checkbox" id="p-arch"> Archive (hide from lists)</label>
   <div class="fa"><button class="btn ghost del" type="button" id="p-del">Delete project</button><div><button class="btn" type="button" id="p-x">Cancel</button><button class="btn p" type="submit">Save project</button></div></div>
 </form></dialog>
@@ -543,6 +618,8 @@ dialog.full form{display:flex;flex-direction:column;height:100%;padding:0}
   <div id="s-deskb" style="display:flex;gap:var(--s2);flex-wrap:wrap"></div>
   <h3>AI assistant</h3>
   <p class="mu" id="s-ai" style="margin:0 0 var(--s2)"></p>
+  <h3>Team</h3>
+  <div id="s-team"></div>
   <h3>Account and backup</h3>
   <p class="mu" id="s-acct" style="margin:0 0 var(--s2)"></p>
   <div style="display:flex;gap:var(--s2);flex-wrap:wrap"><button class="btn" type="button" data-act="export">Download a backup</button><label class="btn" for="s-imp" style="display:inline-grid;place-items:center">Import a backup</label><input type="file" id="s-imp" accept="application/json,.json" hidden><button class="btn ghost del" type="button" data-act="signout" id="s-out">Sign out</button></div>
@@ -575,7 +652,7 @@ const DATES={en:{DN:['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],DF:['Sunday','Mo
 let LANG='en',DN=DATES.en.DN,DF=DATES.en.DF,MN=DATES.en.MN,MF=DATES.en.MF;
 /* L('English','Français'): the text in the app's language. t() translates the fixed words of the page. */
 const L=(en,fr)=>LANG==='fr'?fr:en;
-const FR={"New task": "Nouvelle tâche", "Views": "Vues", "Search tasks and notes": "Chercher tâches et notes", "Search tasks and notes (press /)": "Chercher tâches et notes (touche /)", "Search": "Chercher", "Reminders and settings": "Rappels et réglages", "Close": "Fermer", "What needs doing?": "Qu’y a-t-il à faire ?", "Add": "Ajouter", "Paste notes": "Coller des notes", "Task details": "Détails de la tâche", "Typing shortcuts": "Raccourcis de saisie", "project": "projet", "high, urgent": "haute, urgente", "fri": "vendredi", "a day or date": "un jour ou une date", "in 3d": "dans 3j", "next week": "semaine prochaine", "relative dates": "dates relatives", "time": "heure", "reminder": "rappel", "weekdays": "jours ouvrés", "every wed": "chaque mercredi", "repeats": "répétition", "waiting on someone": "en attente de quelqu’un", "Edit task": "Modifier la tâche", "Task": "Tâche", "Time": "Heure", "Project": "Projet", "Priority": "Priorité", "Normal": "Normale", "High": "Haute", "Urgent": "Urgente", "Checklist": "Étapes", "Add a step and press Enter": "Ajoutez une étape puis Entrée", "Add a checklist step": "Ajouter une étape", "Repeat, reminder, waiting and notes": "Répétition, rappel, attente et notes", "Remind me": "Me rappeler", "Default": "Par défaut", "At the time": "À l’heure", "15 min before": "15 min avant", "1 hour before": "1 heure avant", "Morning of the day": "Le matin même", "No reminder": "Pas de rappel", "Repeats": "Répétition", "Does not repeat": "Ne se répète pas", "Every day": "Tous les jours", "Weekdays": "Jours ouvrés", "Weekly": "Chaque semaine", "Every 2 weeks": "Toutes les 2 semaines", "Monthly": "Chaque mois", "On": "Les jours", "Day of month": "Jour du mois", "Waiting on (person or company)": "En attente de (personne ou entreprise)", "Leave empty if it’s on you": "Laissez vide si c’est à vous", "Delete": "Supprimer", "Cancel": "Annuler", "Save": "Enregistrer", "Name": "Nom", "Colour": "Couleur", "Next milestone": "Prochaine étape clé", "Platform launch": "Lancement de la plateforme", "Milestone date": "Date de l’étape clé", "Contract stage": "Étape du contrat", "Archive (hide from lists)": "Archiver (masquer des listes)", "Delete project": "Supprimer le projet", "Save project": "Enregistrer le projet", "Turn notes into tasks": "Transformer des notes en tâches", "Paste meeting notes, a WhatsApp message or a messy list. Claude splits it into tasks with projects, dates and follow-ups, and you tick the ones to keep.": "Collez des notes de réunion, un message WhatsApp ou une liste en vrac. Claude en fait des tâches avec projets, dates et relances, et vous cochez celles à garder.", "Sort into tasks": "Trier en tâches", "Add ticked tasks": "Ajouter les tâches cochées", "Done": "Terminé", "Kind of note": "Type de note", "Idea": "Idée", "Pin note": "Épingler la note", "Title": "Titre", "Start writing, or tap Dictate and speak.": "Écrivez, ou touchez Dicter et parlez.", "Dictate": "Dicter", "Linked project": "Projet lié", "More for this note": "Plus pour cette note", "AI": "IA", "AI help for this note": "Aide de l’IA pour cette note", "Settings": "Réglages", "Tasks with a time remind me": "Rappel des tâches avec une heure", "Never": "Jamais", "“Morning” reminders at": "Rappels « matin » à", "Daily briefing at": "Point du jour à", "Sound": "Son", "Chime on reminders": "Carillon pour les rappels", "Silent": "Silencieux", "Language": "Langue", "Dictation language": "Langue de dictée", "Same as the app": "Comme l’application", "Notifications on this device": "Notifications sur cet appareil", "Checking…": "Vérification…", "AI assistant": "Assistant IA", "Account and backup": "Compte et sauvegarde", "Download a backup": "Télécharger une sauvegarde", "Import a backup": "Importer une sauvegarde", "Sign out": "Se déconnecter", "Keyboard": "Clavier", "Today’s journal": "Journal du jour", "Today; 2 Week, 3 Month, 4 Projects, 5 Waiting, 6 Review, 7 Notes": "Aujourd’hui ; 2 Semaine, 3 Mois, 4 Projets, 5 En attente, 6 Revue, 7 Notes", "Save settings": "Enregistrer", "Choices": "Choix", "Undo": "Annuler", "Today": "Aujourd’hui", "Calendar": "Calendrier", "Projects": "Projets", "Waiting": "En attente", "Not started": "Pas commencé", "Drafting": "Rédaction", "Review": "Relecture", "Out for signing": "En signature", "Signed": "Signé", "Note": "Note", "Journal": "Journal", "Use": "Utiliser"};
+const FR={"New task": "Nouvelle tâche", "Views": "Vues", "Search tasks and notes": "Chercher tâches et notes", "Search tasks and notes (press /)": "Chercher tâches et notes (touche /)", "Search": "Chercher", "Reminders and settings": "Rappels et réglages", "Close": "Fermer", "What needs doing?": "Qu’y a-t-il à faire ?", "Add": "Ajouter", "Paste notes": "Coller des notes", "Task details": "Détails de la tâche", "Typing shortcuts": "Raccourcis de saisie", "project": "projet", "high, urgent": "haute, urgente", "fri": "vendredi", "a day or date": "un jour ou une date", "in 3d": "dans 3j", "next week": "semaine prochaine", "relative dates": "dates relatives", "time": "heure", "reminder": "rappel", "weekdays": "jours ouvrés", "every wed": "chaque mercredi", "repeats": "répétition", "waiting on someone": "en attente de quelqu’un", "Edit task": "Modifier la tâche", "Task": "Tâche", "Time": "Heure", "Project": "Projet", "Priority": "Priorité", "Normal": "Normale", "High": "Haute", "Urgent": "Urgente", "Checklist": "Étapes", "Add a step and press Enter": "Ajoutez une étape puis Entrée", "Add a checklist step": "Ajouter une étape", "Repeat, reminder, waiting and notes": "Répétition, rappel, attente et notes", "Remind me": "Me rappeler", "Default": "Par défaut", "At the time": "À l’heure", "15 min before": "15 min avant", "1 hour before": "1 heure avant", "Morning of the day": "Le matin même", "No reminder": "Pas de rappel", "Repeats": "Répétition", "Does not repeat": "Ne se répète pas", "Every day": "Tous les jours", "Weekdays": "Jours ouvrés", "Weekly": "Chaque semaine", "Every 2 weeks": "Toutes les 2 semaines", "Monthly": "Chaque mois", "On": "Les jours", "Day of month": "Jour du mois", "Waiting on (person or company)": "En attente de (personne ou entreprise)", "Leave empty if it’s on you": "Laissez vide si c’est à vous", "Delete": "Supprimer", "Cancel": "Annuler", "Save": "Enregistrer", "Name": "Nom", "Colour": "Couleur", "Next milestone": "Prochaine étape clé", "Platform launch": "Lancement de la plateforme", "Milestone date": "Date de l’étape clé", "Contract stage": "Étape du contrat", "Archive (hide from lists)": "Archiver (masquer des listes)", "Delete project": "Supprimer le projet", "Save project": "Enregistrer le projet", "Turn notes into tasks": "Transformer des notes en tâches", "Paste meeting notes, a WhatsApp message or a messy list. Claude splits it into tasks with projects, dates and follow-ups, and you tick the ones to keep.": "Collez des notes de réunion, un message WhatsApp ou une liste en vrac. Claude en fait des tâches avec projets, dates et relances, et vous cochez celles à garder.", "Sort into tasks": "Trier en tâches", "Add ticked tasks": "Ajouter les tâches cochées", "Done": "Terminé", "Kind of note": "Type de note", "Idea": "Idée", "Pin note": "Épingler la note", "Title": "Titre", "Start writing, or tap Dictate and speak.": "Écrivez, ou touchez Dicter et parlez.", "Dictate": "Dicter", "Linked project": "Projet lié", "More for this note": "Plus pour cette note", "AI": "IA", "AI help for this note": "Aide de l’IA pour cette note", "Settings": "Réglages", "Tasks with a time remind me": "Rappel des tâches avec une heure", "Never": "Jamais", "“Morning” reminders at": "Rappels « matin » à", "Daily briefing at": "Point du jour à", "Sound": "Son", "Chime on reminders": "Carillon pour les rappels", "Silent": "Silencieux", "Language": "Langue", "Dictation language": "Langue de dictée", "Same as the app": "Comme l’application", "Notifications on this device": "Notifications sur cet appareil", "Checking…": "Vérification…", "AI assistant": "Assistant IA", "Account and backup": "Compte et sauvegarde", "Download a backup": "Télécharger une sauvegarde", "Import a backup": "Importer une sauvegarde", "Sign out": "Se déconnecter", "Keyboard": "Clavier", "Today’s journal": "Journal du jour", "Today; 2 Week, 3 Month, 4 Projects, 5 Waiting, 6 Review, 7 Notes": "Aujourd’hui ; 2 Semaine, 3 Mois, 4 Projets, 5 En attente, 6 Revue, 7 Notes", "Save settings": "Enregistrer", "Choices": "Choix", "Undo": "Annuler", "Today": "Aujourd’hui", "Calendar": "Calendrier", "Projects": "Projets", "Waiting": "En attente", "Not started": "Pas commencé", "Drafting": "Rédaction", "Review": "Relecture", "Out for signing": "En signature", "Signed": "Signé", "Note": "Note", "Journal": "Journal", "Use": "Utiliser","Team": "Équipe", "Assigned to": "Assignée à", "Shared with the team": "Partagé avec l’équipe"};
 const tr=s=>LANG==='fr'&&FR[s]||s;
 const plural=(n,one,many)=>(LANG==='fr'?n<=1:n===1)?one:many;
 const fmt=s=>{const d=pd(s);return `${DN[d.getDay()]} ${d.getDate()} ${MN[d.getMonth()]}`};
@@ -598,12 +675,12 @@ new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:no
 const lsGet=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 
-let T=new Map(),P=new Map(),N=new Map(),M={},noteFilter='all',noteTag='',db=null,mode='wait',sample=null,desk=null,deskPerm=null;
+let T=new Map(),P=new Map(),N=new Map(),PT=new Map(),PP=new Map(),PN=new Map(),TT=new Map(),TP=new Map(),TN=new Map(),M={},noteFilter='all',noteTag='',db=null,mode='wait',sample=null,desk=null,deskPerm=null;
 let view='today',wk=0,mo=0,selDay=null,openProj=null,q='',editId=null,editPid=null,pend=0;
 const S=()=>({defRem:'15',morning:'08:00',digest:'07:30',sound:1,...(M.settings||{})});
 
 /* ---------- language ---------- */
-const I18N_SKIP='#main,#nav,#plist,#alerts,#qc,#qp,#pop,#toast,#ai-body,#ai-h,#ai-sub,#bd-out,#s-desk,#s-deskb,#s-acct,#s-ai,#e-steps,#e-dow,#p-col,#p-stage,#nt-meta,#nt-live,#nt-lang,#nt-proj,#hd,#sync,#ed-h,#pd-h,script,style';
+const I18N_SKIP='#main,#nav,#plist,#alerts,#qc,#qp,#pop,#toast,#ai-body,#ai-h,#ai-sub,#bd-out,#s-desk,#s-deskb,#s-acct,#s-ai,#s-team,#e-steps,#e-dow,#p-col,#p-stage,#nt-meta,#nt-live,#nt-lang,#nt-proj,#hd,#sync,#ed-h,#pd-h,script,style';
 const ORIG=new WeakMap();
 function i18nStatic(){
   for(const el of document.body.querySelectorAll('*')){
@@ -726,13 +803,20 @@ const LS='daybook-v1';
 function lsLoad(){const o=lsGet(LS,{});T=new Map(Object.entries(o.tasks||{}));P=new Map(Object.entries(o.projects||{}));N=new Map(Object.entries(o.notes||{}));M=o.meta||{}}
 function lsSave(){lsSet(LS,{tasks:Object.fromEntries(T),projects:Object.fromEntries(P),notes:Object.fromEntries(N),meta:M})}
 const mapOf=k=>k==='tasks'?T:k==='projects'?P:k==='notes'?N:null;
+function merge(){T=new Map([...PT,...TT]);P=new Map([...PP,...TP]);N=new Map([...PN,...TN])}
 function syncUI(){const s=$('#sync');if(!s)return;const off=typeof navigator!=='undefined'&&navigator.onLine===false,qn=db&&db.pending?db.pending():0;
   s.className=off?'off':(pend||qn)?'busy':'';(s.querySelector('.st')||s).textContent=mode==='local'?L('Saved on this device only','Enregistré sur cet appareil seulement'):off?(qn?L(`Offline, ${qn} change${qn>1?'s':''} will sync`,`Hors ligne, ${qn} modification${qn>1?'s':''} à synchroniser`):L('Offline, will sync when back','Hors ligne, synchronisation au retour')):(pend||qn)?L('Saving…','Enregistrement…'):mode==='db'?L('Synced','Synchronisé'):L('Connecting','Connexion')}
 addEventListener('online',syncUI);addEventListener('offline',syncUI);
-async function save(kind,o){o={...o,upd:Date.now()};const m=mapOf(kind);if(m)m.set(o.id,o);else M[o.id]=o;render();
-  if(db){pend++;syncUI();try{await db.doc(kind+'/'+o.id).set(o)}catch(e){toast(L('Not saved: ','Non enregistré : ')+(e&&e.message||L('connection problem','problème de connexion')))}finally{pend--;syncUI()}}else lsSave()}
-async function del(kind,id){const m=mapOf(kind);m.delete(id);render();
-  if(db){pend++;syncUI();try{await db.doc(kind+'/'+id).delete()}catch(e){toast(L('Not deleted: ','Non supprimé : ')+(e&&e.message||L('connection problem','problème de connexion')))}finally{pend--;syncUI()}}else lsSave()}
+async function save(kind,o){o={...o,upd:Date.now()};const m=mapOf(kind);
+  // Shared items live in the team store: tasks in a team project, team projects and shared docs.
+  if(m){const prev=m.get(o.id);if(kind==='tasks'&&!o.team&&(P.get(o.proj)||{}).team)o.team=true;if(o.team&&!o.by)o.by=meId();
+    if(o.team&&!tdb){toast(L('Not saved: you’re not in a team.','Non enregistré : vous n’êtes pas dans une équipe.'));return}
+    if(prev&&!!prev.team!==!!o.team){const from=prev.team?tdb:db;if(from)from.doc(kind+'/'+o.id).delete().catch(()=>{})}}
+  if(m)m.set(o.id,o);else M[o.id]=o;render();
+  const store=o.team?tdb:db;
+  if(store){pend++;syncUI();try{await store.doc(kind+'/'+o.id).set(o)}catch(e){toast(L('Not saved: ','Non enregistré : ')+(e&&e.message||L('connection problem','problème de connexion')))}finally{pend--;syncUI()}}else lsSave()}
+async function del(kind,id){const m=mapOf(kind),it=m.get(id),store=it&&it.team?tdb:db;m.delete(id);render();
+  if(store){pend++;syncUI();try{await store.doc(kind+'/'+id).delete()}catch(e){toast(L('Not deleted: ','Non supprimé : ')+(e&&e.message||L('connection problem','problème de connexion')))}finally{pend--;syncUI()}}else lsSave()}
 
 /* ---------- toast + undo ---------- */
 let tt=null,undoFn=null;
@@ -741,7 +825,9 @@ $('#tu').addEventListener('click',()=>{if(undoFn)undoFn();undoFn=null;$('#toast'
 const restore=prev=>()=>save('tasks',prev);
 
 /* ---------- task helpers ---------- */
-const all=()=>[...T.values()];
+const everyT=()=>[...T.values()];
+const mine=t=>!t.team||t.who===meId()||(!t.who&&t.by===meId());
+const all=()=>everyT().filter(mine);
 const open=()=>all().filter(t=>t.status==='open');
 const sorter=(a,b)=>(a.due||'9999').localeCompare(b.due||'9999')||(a.time||'99').localeCompare(b.time||'99')||(b.pri||0)-(a.pri||0)||(a.created||0)-(b.created||0);
 function complete(t){
@@ -774,6 +860,10 @@ const I={today:'<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 
   left:'<path d="M15 5l-7 7 7 7"/>',right:'<path d="M9 5l7 7-7 7"/>',plus:'<path d="M12 5v14M5 12h14"/>',edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',
   x:'<path d="M6 6l12 12M18 6L6 18"/>',
   meet:'<circle cx="9" cy="8.5" r="3"/><circle cx="16.5" cy="9.5" r="2.5"/><path d="M3.5 19c.8-3 3-4.5 5.5-4.5s4.7 1.5 5.5 4.5M14.5 14.8c.6-.2 1.3-.3 2-.3 2 0 3.6 1.2 4.2 3.5"/>',
+  team:'<path d="M4 5.5h11a1.5 1.5 0 0 1 1.5 1.5v6a1.5 1.5 0 0 1-1.5 1.5H9l-3.5 3v-3H4A1.5 1.5 0 0 1 2.5 13V7A1.5 1.5 0 0 1 4 5.5z"/><path d="M16.5 9.5H20a1.5 1.5 0 0 1 1.5 1.5v6A1.5 1.5 0 0 1 20 18.5h-1.5v2.5l-3-2.5H11a1.5 1.5 0 0 1-1.5-1.5v-.5"/>',
+  clip:'<path d="M20 11.5l-8.2 8.2a5 5 0 0 1-7.1-7.1l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7l-8.4 8.4a1.7 1.7 0 0 1-2.4-2.4l7.7-7.7"/>',
+  file:'<path d="M6 3.5h8.5L19 8v12.5H6z"/><path d="M14 3.5V8.5h5"/>',
+  img:'<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M20.5 16l-5-5-8 8.5"/>',
   spark:'<path d="M12 3.5l1.9 5.1 5.1 1.9-5.1 1.9L12 17.5l-1.9-5.1L5 10.5l5.1-1.9z"/><path d="M18.5 16v4M16.5 18h4"/>'};
 const icon=(k,c)=>`<svg class="i${c?' '+c:''}" viewBox="0 0 24 24" aria-hidden="true">${I[k]}</svg>`;
 const narrow=()=>matchMedia('(max-width:700px)').matches;
@@ -789,6 +879,8 @@ function row(t,o={}){
   if(p&&!o.noProj)m.push(`<span class="m"><span class="sq" style="--c:${col(p.color)}"></span>${esc(p.name)}</span>`);
   if(t.rec)m.push(`<span class="m" title="${esc(recLabel(t.rec))}">${icon('rep')}<span class="sr">${L('Repeats ','Répétition : ')}</span>${esc(recShort(t.rec))}</span>`);
   if(t.wait)m.push(`<span class="m">${icon('person')}${esc(t.wait)}</span>`);
+  if(t.team&&TM&&t.who&&t.who!==meId())m.push(`<span class="m">${avatar(t.who,'xs')}${esc(memberName(t.who))}</span>`);
+  else if(t.team&&TM&&t.who===meId()&&t.whoBy&&t.whoBy!==meId())m.push(`<span class="m">${icon('team')}${L('from ','de ')}${esc(memberName(t.whoBy))}</span>`);
   if(t.steps&&t.steps.length){const d=t.steps.filter(s=>s.d).length;m.push(`<span class="m">${icon('list')}<span class="sr">${L('Checklist ','Étapes ')}</span>${d}/${t.steps.length}</span>`)}
   if(t.status==='open'&&!o.ghost&&(t.snooze||(t.rem&&t.rem!==''))&&remAt(t))m.push(`<span class="m" title="${esc(remLabel(t))}">${icon('bell')}<span class="sr">${esc(remLabel(t))}</span></span>`);
   if(t.pri==2)m.push(`<span class="m late"><span class="sr">${L('Urgent','Urgente')}</span></span>`);
@@ -800,13 +892,14 @@ function row(t,o={}){
 const list=(ts,o,empty)=>ts.length?`<ul class="l">${ts.map(t=>row(t,o)).join('')}</ul>`:`<p class="em">${empty||L('Nothing here.','Rien ici.')}</p>`;
 
 /* ---------- views ---------- */
-const VIEWS=[['today','Today'],['week','Week'],['month','Month'],['projects','Projects'],['waiting','Waiting'],['review','Review'],['notes','Notes']];
-const TABS=[['today','Today','today'],['week','Calendar','cal'],['projects','Projects','proj'],['notes','Notes','notes'],['waiting','Waiting','wait']];
+const VIEWS=[['today','Today'],['week','Week'],['month','Month'],['projects','Projects'],['waiting','Waiting'],['review','Review'],['notes','Notes'],['team','Team']];
+const TABS=[['today','Today','today'],['week','Calendar','cal'],['projects','Projects','proj'],['team','Team','team'],['notes','Notes','notes']];
 function navHTML(){
   const w=open().filter(t=>t.wait).length,r=all().filter(t=>t.status==='review').length,od=open().filter(t=>t.due&&t.due<today()).length;
-  const cnt={today:[od,L('late','en retard')],waiting:[w,L('waiting','en attente')]};
+  const cnt={today:[od,L('late','en retard')],team:[unreadTotal(),L('unread','non lus')]};
   const cur=k=>!q&&(view===k||(k==='week'&&view==='month'));
-  return TABS.map(([k,n,ic])=>{const x=cnt[k]&&cnt[k][0];return `<a href="#${k}" ${cur(k)?'aria-current="page"':''} aria-label="${tr(n)}${x?`, ${x} ${cnt[k][1]}`:''}">${icon(ic)}<span>${tr(n)}</span>${x?`<span class="num ${k==='today'?'late':''}">${x}</span>`:''}</a>`}).join('')+
+  return TABS.map(([k,n,ic])=>{const x=cnt[k]&&cnt[k][0];return `<a href="#${k}" data-tab="${k}" ${cur(k)?'aria-current="page"':''} aria-label="${tr(n)}${x?`, ${x} ${cnt[k][1]}`:''}">${icon(ic)}<span>${tr(n)}</span>${x?`<span class="num ${k==='today'?'late':''}">${x}</span>`:''}</a>`}).join('')+
+    `<a class="more" href="#waiting" ${cur('waiting')?'aria-current="page"':''}>${icon('wait')}<span>${L('Waiting on others','En attente des autres')}</span>${w?`<span class="num">${w}</span>`:''}</a>`+
     `<a class="more" href="#review" ${cur('review')?'aria-current="page"':''}>${icon('review')}<span>${L('Weekly review','Revue de la semaine')}</span>${r?`<span class="num">${r}</span>`:''}</a>`;
 }
 function plistHTML(){
@@ -879,12 +972,12 @@ function vMonth(){
   <section class="sec" style="margin-top:var(--s5)"><div class="sh"><h2>${esc(fmt(sd))}</h2><button class="lnk" data-act="prefill" data-pre=" ${pad(pd(sd).getDate())}/${pad(pd(sd).getMonth()+1)}">${icon('plus')}${L('Add','Ajouter')}</button></div><div class="card">
   ${items.length?`<ul class="l">${items.map(x=>x.g?row(x.t,{ghost:sd}):row(x.t,{})).join('')}</ul>`:`<p class="em">${L('Nothing on this day.','Rien ce jour-là.')}</p>`}</div></section>`;
 }
-function projStats(p){const ts=all().filter(t=>t.proj===p.id),o=ts.filter(t=>t.status==='open').sort(sorter),d=ts.filter(t=>t.status==='done').length;
+function projStats(p){const ts=everyT().filter(t=>t.proj===p.id),o=ts.filter(t=>t.status==='open').sort(sorter),d=ts.filter(t=>t.status==='done').length;
   return{o,d,od:o.filter(t=>t.due&&t.due<today()).length,w:o.filter(t=>t.wait).length,next:o.find(t=>!t.wait)||o[0],pct:o.length+d?Math.round(d/(o.length+d)*100):0}}
 function stepper(p){const i=STAGES.findIndex(s=>s[0]===p.stage);return `<div class="stg" aria-hidden="true">${STAGES.map((s,j)=>`<i class="${j<i?'f':j===i?(p.stage==='signed'?'f':'c'):''}"></i>`).join('')}</div>`}
 function prow(p){const s=projStats(p);
   const sub=s.od?`<span class="late">${s.od} ${L('late','en retard')}</span>${s.next?L(', next: ',', ensuite : ')+esc(s.next.title):''}`:(s.next?L('Next: ','Ensuite : ')+esc(s.next.title):(s.o.length?L('Waiting on others','En attente des autres'):`<span class="late">${L('No next step','Pas d’étape suivante')}</span>`));
-  return `<li><button class="prow" data-act="proj" data-pid="${esc(p.id)}" style="--c:${col(p.color)}"><span class="dot"></span><span class="pm"><b>${esc(p.name)}</b><span>${sub}</span></span><span class="ps"><span class="num">${s.o.length} ${L('open',plural(s.o.length,'ouverte','ouvertes'))}</span><span class="pbar" aria-hidden="true"><i style="width:${s.pct}%"></i></span></span></button></li>`}
+  return `<li><button class="prow" data-act="proj" data-pid="${esc(p.id)}" style="--c:${col(p.color)}"><span class="dot"></span><span class="pm"><b>${esc(p.name)}${p.team?` <span class="tg">${L('Team','Équipe')}</span>`:''}</b><span>${sub}</span></span><span class="ps"><span class="num">${s.o.length} ${L('open',plural(s.o.length,'ouverte','ouvertes'))}</span><span class="pbar" aria-hidden="true"><i style="width:${s.pct}%"></i></span></span></button></li>`}
 function vProjects(){
   if(openProj&&P.get(openProj))return vProject(P.get(openProj));
   const ps=[...P.values()].filter(p=>!p.arch).sort((a,b)=>{const x=projStats(a),y=projStats(b);return (y.od-x.od)||(y.o.length-x.o.length)||a.name.localeCompare(b.name)});
@@ -898,16 +991,16 @@ function vProjects(){
   ${ar.length?`<section class="sec"><div class="card"><details><summary>${L('Archived projects','Projets archivés')} (${ar.length})</summary><ul class="plv" style="padding-bottom:var(--s3)">${ar.map(prow).join('')}</ul></details></div></section>`:''}`;
 }
 function vProject(p){
-  const ts=all().filter(t=>t.proj===p.id),o=ts.filter(t=>t.status==='open').sort(sorter),rv=ts.filter(t=>t.status==='review'),dn=ts.filter(t=>t.status==='done').sort((a,b)=>(b.doneAt||0)-(a.doneAt||0));
+  const ts=everyT().filter(t=>t.proj===p.id),o=ts.filter(t=>t.status==='open').sort(sorter),rv=ts.filter(t=>t.status==='review'),dn=ts.filter(t=>t.status==='done').sort((a,b)=>(b.doneAt||0)-(a.doneAt||0));
   const si=STAGES.findIndex(s=>s[0]===p.stage),s=projStats(p),tag='#'+(p.name.split(/\s+/)[0]||''),ns=[...N.values()].filter(n=>n.proj===p.id).sort((a,b)=>(b.upd||0)-(a.upd||0));
   const md=p.mdate?diff(p.mdate,today()):null;
   return `<div class="vh"><button class="btn sm ghost" data-act="back">${icon('left')} ${L('Projects','Projets')}</button><span class="grow"></span><button class="btn sm" data-act="editProj" data-pid="${esc(p.id)}">${icon('edit')} ${L('Edit','Modifier')}</button></div>
-  <div class="phead" style="--c:${col(p.color)}"><h2><span class="dot"></span>${esc(p.name)}</h2>
+  <div class="phead" style="--c:${col(p.color)}"><h2><span class="dot"></span>${esc(p.name)}</h2>${p.team&&inTeam()?`<p class="mu" style="margin:var(--s1) 0 0">${L('Shared with ','Partagé avec ')}${esc(TM.team.name)}</p>`:''}
    ${p.mile?`<p class="mu" style="margin:var(--s2) 0 0">${L('Milestone:','Étape clé :')} <b style="color:var(--text)">${esc(p.mile)}</b>${p.mdate?`, ${esc(fmt(p.mdate))} (${md<0?`<span class="late">${L(`${-md} days past`,`dépassée de ${-md} jours`)}</span>`:L('in '+md+' days','dans '+md+' jours')})`:''}</p>`:''}
    ${si>=0?`<div class="row"><span class="mu">${L('Contract:','Contrat :')} ${esc(stageName(si))}</span>${stepper(p)}</div>`:''}
    <div class="row"><span class="mu num">${s.d} ${L('of','sur')} ${s.d+s.o.length} ${L('done','faites')}</span><div class="bar"><i style="width:${s.pct}%;background:var(--c)"></i></div></div>
    ${p.notes?`<p style="white-space:pre-wrap;margin:var(--s3) 0 0">${esc(p.notes)}</p>`:''}
-   <div class="row"><button class="btn sm p" data-act="prefill" data-pre=" ${esc(tag)}">${icon('plus')} ${L('Add a task','Ajouter une tâche')}</button><button class="btn sm" data-act="newNote" data-k="note" data-pid="${esc(p.id)}">${icon('notes')} ${L('Add a note','Ajouter une note')}</button><button class="btn sm ai-only" data-act="coach" data-pid="${esc(p.id)}">${icon('spark')} ${L('AI project manager','Chef de projet IA')}</button></div></div>
+   <div class="row"><button class="btn sm p" data-act="prefill" data-pre=" ${esc(tag)}">${icon('plus')} ${L('Add a task','Ajouter une tâche')}</button><button class="btn sm" data-act="newNote" data-k="note" data-pid="${esc(p.id)}">${icon('notes')} ${L('Add a note','Ajouter une note')}</button>${p.team?`<button class="btn sm" data-act="projChat" data-pid="${esc(p.id)}">${icon('team')} ${L('Project channel','Canal du projet')}</button>`:''}<button class="btn sm ai-only" data-act="coach" data-pid="${esc(p.id)}">${icon('spark')} ${L('AI project manager','Chef de projet IA')}</button></div></div>
   <div class="g2"><div>
    <section class="sec"><div class="sh"><h2>${L('Open','Ouvertes')}</h2><span class="mu num">${o.filter(t=>!t.wait).length}</span></div><div class="card">${list(o.filter(t=>!t.wait),{date:1,noProj:1},L('No next action. Add one so this project keeps moving.','Pas de prochaine action. Ajoutez-en une pour que le projet avance.'))}</div></section>
    ${dn.length?`<section class="sec"><div class="card"><details><summary>${L('Done','Faites')} (${dn.length})</summary>${list(dn.slice(0,40),{noProj:1,noStar:1})}</details></div></section>`:''}
@@ -946,13 +1039,13 @@ function noteTitle(n){if(n.title)return n.title;const l=(n.body||'').trim().spli
 function ncard(n){const k=KIND[n.kind]||KIND.note,p=P.get(n.proj),tg=noteTags(n);
   const body=(n.title?n.body:(n.body||'').trim().split('\n').slice(1).join('\n'))||'';
   const when=n.kind==='journal'&&n.day?fmt(n.day):rel(iso(new Date(n.upd||n.created||Date.now())));
-  return `<button class="ncard" data-act="openNote" data-nid="${esc(n.id)}"><span class="nk">${icon(k[1])}${kindName(n.kind)}${n.pinned?` ${icon('pin')}<span class="sr">${L('Pinned','Épinglée')}</span>`:''}</span><b>${esc(noteTitle(n))}</b>${body.trim()?`<span class="snip">${esc(body.trim().slice(0,400))}</span>`:''}<span class="nmeta">${esc(when)}${p?`, <span class="sq" style="--c:${col(p.color)}"></span>${esc(p.name)}`:''}${tg.length?', '+tg.slice(0,3).map(t=>'#'+esc(t)).join(' '):''}</span></button>`}
+  return `<button class="ncard" data-act="openNote" data-nid="${esc(n.id)}"><span class="nk">${icon(n.team?'team':k[1])}${n.team?L('Team doc','Doc d’équipe'):kindName(n.kind)}${n.pinned?` ${icon('pin')}<span class="sr">${L('Pinned','Épinglée')}</span>`:''}</span><b>${esc(noteTitle(n))}</b>${body.trim()?`<span class="snip">${esc(body.trim().slice(0,400))}</span>`:''}<span class="nmeta">${esc(when)}${p?`, <span class="sq" style="--c:${col(p.color)}"></span>${esc(p.name)}`:''}${tg.length?', '+tg.slice(0,3).map(t=>'#'+esc(t)).join(' '):''}</span></button>`}
 function vNotes(){
   const ns=[...N.values()];
   const tags=[...new Set(ns.flatMap(noteTags))].sort();
-  let shown=ns.filter(n=>(noteFilter==='all'||n.kind===noteFilter)&&(!noteTag||noteTags(n).includes(noteTag)));
+  let shown=ns.filter(n=>(noteFilter==='all'?!n.team:noteFilter==='team'?n.team:n.kind===noteFilter&&!n.team)&&(!noteTag||noteTags(n).includes(noteTag)));
   shown.sort((a,b)=>(b.pinned?1:0)-(a.pinned?1:0)||(b.upd||b.created||0)-(a.upd||a.created||0));
-  const seg=[['all',L('All','Tout')],['journal','Journal'],['idea',L('Ideas','Idées')],['note','Notes']].map(([k,n])=>`<button type="button" data-act="nf" data-k="${k}" aria-pressed="${noteFilter===k}">${n}</button>`).join('');
+  const seg=[['all',L('All','Tout')],['journal','Journal'],['idea',L('Ideas','Idées')],['note','Notes'],...(inTeam()?[['team',L('Team docs','Docs d’équipe')]]:[])].map(([k,n])=>`<button type="button" data-act="nf" data-k="${k}" aria-pressed="${noteFilter===k}">${n}</button>`).join('');
   return `<div class="vh"><div class="seg" role="group" aria-label="${L('Show','Afficher')}">${seg}</div></div>
   <div class="nq"><button class="btn sm p" type="button" data-act="dictate">${icon('mic')} ${L('Dictate','Dicter')}</button><button class="btn sm" type="button" data-act="journalToday">${icon('book')} ${L('Today’s journal','Journal du jour')}</button><button class="btn sm" type="button" data-act="newNote" data-k="idea">${icon('bulb')} ${L('Idea','Idée')}</button><button class="btn sm" type="button" data-act="newNote" data-k="note">${icon('notes')} Note</button></div>
   ${askHTML()}
@@ -967,10 +1060,10 @@ function vSearch(){
   ${nr.length?`<section class="sec"><div class="sh"><h2>Notes</h2><span class="mu num">${nr.length}</span></div><div class="ngrid">${nr.slice(0,30).map(ncard).join('')}</div></section>`:''}`;
 }
 
-function render(){
+function render(how){
   applyLang();
   const td=today(),d=pd(td);
-  const titles={today:narrow()?`${DF[d.getDay()]} ${d.getDate()} ${MN[d.getMonth()]}`:`${DF[d.getDay()]} ${d.getDate()} ${MF[d.getMonth()]}`,week:L('Calendar','Calendrier'),month:L('Calendar','Calendrier'),projects:L('Projects','Projets'),waiting:L('Waiting on others','En attente des autres'),review:L('Review','Revue'),notes:'Notes'};
+  const titles={today:narrow()?`${DF[d.getDay()]} ${d.getDate()} ${MN[d.getMonth()]}`:`${DF[d.getDay()]} ${d.getDate()} ${MF[d.getMonth()]}`,week:L('Calendar','Calendrier'),month:L('Calendar','Calendrier'),projects:L('Projects','Projets'),waiting:L('Waiting on others','En attente des autres'),review:L('Review','Revue'),notes:'Notes',team:curCh&&chFind(curCh)&&narrow()?chLabel(chFind(curCh)):inTeam()?TM.team.name:L('Team','Équipe')};
   $('#hd').textContent=q?L('Search','Recherche'):titles[view]||'Daybook';
   $('#nav').innerHTML=navHTML();$('#plist').innerHTML=plistHTML();
   $('#fab').setAttribute('aria-label',view==='notes'?L('New note','Nouvelle note'):L('Add a task','Ajouter une tâche'));
@@ -981,8 +1074,12 @@ function render(){
   if(mode==='wait'){mn.innerHTML=`<p class="em">${L('Opening your daybook…','Ouverture de votre daybook…')}</p>`;return}
   if(mode==='slow'&&!T.size&&!P.size){mn.innerHTML=`<p class="em">${L('Still connecting to your saved tasks. Nothing is lost, and this page keeps trying.','Connexion à vos tâches en cours. Rien n’est perdu, la page continue d’essayer.')}</p>`;return}
   const y=scrollY,fa=document.activeElement,fid=fa&&mn.contains(fa)&&fa.id,sel=fid&&fa.selectionStart;
-  mn.innerHTML=q?vSearch():({today:vToday,week:vWeek,month:vMonth,projects:vProjects,waiting:vWaiting,review:vReview,notes:vNotes}[view]||vToday)();
+  const cv=$('#cvm'),cvSame=cv&&cv.dataset.ch===curCh,cvBottom=!cv||cv.scrollHeight-cv.scrollTop-cv.clientHeight<60,cvTop=cv?cv.scrollTop:0,cvH=cv?cv.scrollHeight:0;
+  if(view!=='team')document.body.classList.remove('chatting');
+  document.body.classList.toggle('teamview',view==='team'&&!q&&inTeam());
+  mn.innerHTML=q?vSearch():({today:vToday,week:vWeek,month:vMonth,projects:vProjects,waiting:vWaiting,review:vReview,notes:vNotes,team:vTeam}[view]||vToday)();
   if(Math.abs(scrollY-y)>2)scrollTo(0,y);
+  const cv2=$('#cvm');if(cv2){if(!cvSame||cvBottom||how==='bottom')cv2.scrollTop=cv2.scrollHeight;else cv2.scrollTop=how==='keep'?cv2.scrollHeight-cvH+cvTop:cvTop;if(curCh)markRead(curCh)}
   if(fid){const el=document.getElementById(fid);if(el){el.focus();try{if(sel!=null)el.setSelectionRange(sel,sel)}catch(e){}}}
   deskSync();
 }
@@ -1167,7 +1264,10 @@ function openEd(id){const t=T.get(id);if(!t)return;editId=id;
   dowBox.querySelectorAll('input').forEach(c=>c.checked=!!(t.rec&&t.rec.dow||[]).includes(+c.value));
   $('#e-dom').value=t.rec&&t.rec.dom||'';$('#e-wait').value=t.wait||'';$('#e-notes').value=t.notes||'';
   edSteps=(t.steps||[]).map(s=>({...s}));stepsUI();$('#e-step-new').value='';
-  $('#e-more').open=!!(t.rec||t.wait||t.notes||t.rem);recUI();$('#ed').showModal()}
+  $('#e-more').open=!!(t.rec||t.wait||t.notes||t.rem);recUI();whoUI(t.who||'');$('#ed').showModal()}
+function whoUI(sel){const pj=P.get($('#e-proj').value),t=T.get(editId),on=inTeam()&&!!((pj&&pj.team)||(t&&t.team&&!$('#e-proj').value));$('#e-whow').hidden=!on;
+  if(on)$('#e-who').innerHTML=whoOpts(sel!=null?sel:($('#e-who').value||meId()))}
+$('#e-proj').addEventListener('change',()=>whoUI(null));
 $('#edf').addEventListener('submit',e=>{e.preventDefault();const t=T.get(editId);if(!t)return;const prev={...t};
   const nv=$('#e-step-new').value.trim();if(nv)edSteps.push({t:nv,d:false});
   const r=$('#e-rec').value;let rec=null;
@@ -1177,6 +1277,7 @@ $('#edf').addEventListener('submit',e=>{e.preventDefault();const t=T.get(editId)
   const w=$('#e-wait').value.trim();
   const n={...t,title:$('#e-title').value.trim()||t.title,proj:$('#e-proj').value,pri:+$('#e-pri').value,due,time:$('#e-time').value,rem:$('#e-rem').value,rec,wait:w,waitSince:w?(t.wait?t.waitSince||today():today()):'',notes:$('#e-notes').value,steps:edSteps.filter(s=>s.t.trim()).map(s=>({t:s.t.trim(),d:!!s.d})),status:t.status==='review'?'open':t.status};
   if(n.due!==t.due||n.time!==t.time||n.rem!==t.rem){n.snooze=null;n.setAt=Date.now()}
+  if(!$('#e-whow').hidden){const w=$('#e-who').value;if(w!==(t.who||'')){n.who=w;n.whoBy=meId();n.whoAt=Date.now()}if(!(P.get(n.proj)||{}).team&&n.proj)n.team=false}else if(t.team&&n.proj&&!(P.get(n.proj)||{}).team)n.team=false;
   save('tasks',n);$('#ed').close();toast(L('Saved','Enregistrée'),restore(prev))});
 $('#e-x').addEventListener('click',()=>$('#ed').close());
 $('#e-del').addEventListener('click',()=>{const t=T.get(editId);if(!t)return;del('tasks',t.id);$('#ed').close();toast(L('Deleted','Supprimée'),restore(t))});
@@ -1185,9 +1286,9 @@ $('#e-del').addEventListener('click',()=>{const t=T.get(editId);if(!t)return;del
 let editNote=null,ntTimer=null,rec=null,recBase='',recFinal='';
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 function ntKindUI(){$('#nt-kind').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.k===editNote.kind)))}
-function ntMeta(){const n=editNote;$('#nt-meta').textContent=(n.kind==='journal'&&n.day?fmt(n.day):'')+(n.upd?(n.kind==='journal'&&n.day?', ':'')+L('Saved ','Enregistrée à ')+hm(n.upd):'')}
+function ntMeta(){const n=editNote;$('#nt-meta').textContent=(n.team&&inTeam()?L('Shared with ','Partagé avec ')+TM.team.name+(n.by&&n.by!==meId()?L(', by ',', par ')+memberName(n.by):'')+'. ':'')+(n.kind==='journal'&&n.day?fmt(n.day):'')+(n.upd?(n.kind==='journal'&&n.day?', ':'')+L('Saved ','Enregistrée à ')+hm(n.upd):'')}
 function openNote(id,opts={}){
-  const n=id&&N.get(id);editNote=n?{...n}:{id:uid(),kind:opts.kind||'note',title:opts.title||'',body:'',pinned:false,proj:opts.proj||'',day:opts.day||'',created:Date.now()};
+  const n=id&&N.get(id);editNote=n?{...n}:{id:uid(),kind:opts.kind||'note',title:opts.title||'',body:'',pinned:false,proj:opts.proj||'',day:opts.day||'',created:Date.now(),...(opts.team?{team:true,by:meId()}:{})};
   $('#nt-title').value=editNote.title||'';$('#nt-body').value=editNote.body||'';
   $('#nt-proj').innerHTML=`<option value="">${L('No project','Sans projet')}</option>`+[...P.values()].filter(p=>!p.arch||p.id===editNote.proj).sort((a,b)=>a.name.localeCompare(b.name)).map(p=>`<option value="${esc(p.id)}" ${p.id===editNote.proj?'selected':''}>${esc(p.name)}</option>`).join('');
   $('#nt-pin').setAttribute('aria-pressed',String(!!editNote.pinned));ntKindUI();ntMeta();$('#nt-live').textContent='';voiceUI();
@@ -1244,7 +1345,7 @@ $('#nt-mic').addEventListener('click',()=>{if(rec)micStop();else micStart()});
 function journalToday(dictate){const td=today(),j=[...N.values()].find(n=>n.kind==='journal'&&n.day===td);const d=pd(td);
   if(j)openNote(j.id,{dictate});else openNote(null,{kind:'journal',day:td,title:`${DF[d.getDay()]} ${d.getDate()} ${MF[d.getMonth()]}`,dictate})}
 document.addEventListener('click',e=>{const a=e.target.closest('[data-act]');if(!a)return;const act=a.dataset.act;
-  if(act==='newTask'){if(view==='notes'&&a.id==='fab')openNote(null,{kind:noteFilter==='all'?'note':noteFilter});else openAdd()}
+  if(act==='newTask'){if(view==='notes'&&a.id==='fab')openNote(null,noteFilter==='team'?{kind:'note',team:true}:{kind:noteFilter==='all'?'note':noteFilter});else if(view==='team'&&a.id==='fab'&&inTeam())newConv();else openAdd()}
   else if(act==='closeAdd')closeAdd();
   else if(act==='openNote')openNote(a.dataset.nid);
   else if(act==='newNote')openNote(null,{kind:a.dataset.k||'note',proj:a.dataset.pid||''});
@@ -1263,19 +1364,31 @@ function langStatic(){
   $('#p-col').innerHTML=COLORS.map((c,i)=>`<label style="--c:${c}" title="${L('Colour','Couleur')} ${i+1}"><input type="radio" name="pc" value="${c}" aria-label="${L('Colour','Couleur')} ${i+1}" ${c===pc?'checked':''}></label>`).join('');
   dowBox.innerHTML=[1,2,3,4,5,6,0].map(i=>`<label><input type="checkbox" value="${i}" id="e-dow-${i}">${DN[i]}</label>`).join('');
 }
-function openPd(id){editPid=id;const p=id?P.get(id):{name:'',color:nextColor()};
+function openPd(id,teamNew){editPid=id;const p=id?P.get(id):{name:'',color:nextColor(),team:!!teamNew};
+  $('#p-teamw').hidden=!inTeam();$('#p-team').checked=!!p.team;$('#p-team').disabled=!!(id&&p.team);if(inTeam())$('#p-teaml').textContent=L('Shared with ','Partagé avec ')+TM.team.name;
   $('#pd-h').textContent=id?L('Edit project','Modifier le projet'):L('New project','Nouveau projet');$('#p-name').value=p.name||'';
   const r=[...document.querySelectorAll('#p-col input')];r.forEach(x=>x.checked=x.value===p.color);if(!r.some(x=>x.checked))r[0].checked=true;
   $('#p-mile').value=p.mile||'';$('#p-mdate').value=p.mdate||'';$('#p-stage').value=p.stage||'';$('#p-notes').value=p.notes||'';$('#p-arch').checked=!!p.arch;$('#p-del').hidden=!id;$('#p-del').dataset.arm='';$('#p-del').textContent=L('Delete','Supprimer');$('#pd').showModal()}
 $('#pdf').addEventListener('submit',e=>{e.preventDefault();const base=editPid?P.get(editPid):{id:uid(),created:Date.now()};
-  save('projects',{...base,name:$('#p-name').value.trim()||L('Untitled','Sans titre'),color:(document.querySelector('#p-col input:checked')||{}).value||COLORS[0],mile:$('#p-mile').value.trim(),mdate:$('#p-mdate').value,stage:$('#p-stage').value,notes:$('#p-notes').value,arch:$('#p-arch').checked});$('#pd').close()});
+  const share=inTeam()&&$('#p-team').checked&&!base.team;
+  if(share&&editPid)everyT().filter(t=>t.proj===base.id&&!t.team).forEach(t=>save('tasks',{...t,team:true,by:meId(),who:meId()}));
+  save('projects',{...base,...(share?{team:true}:{}),name:$('#p-name').value.trim()||L('Untitled','Sans titre'),color:(document.querySelector('#p-col input:checked')||{}).value||COLORS[0],mile:$('#p-mile').value.trim(),mdate:$('#p-mdate').value,stage:$('#p-stage').value,notes:$('#p-notes').value,arch:$('#p-arch').checked});$('#pd').close()});
 $('#p-x').addEventListener('click',()=>$('#pd').close());
 $('#p-del').addEventListener('click',()=>{const p=P.get(editPid);if(!p)return;const n=all().filter(t=>t.proj===p.id).length;
   if(n&&$('#p-del').dataset.arm!==p.id){$('#p-del').dataset.arm=p.id;$('#p-del').textContent=L(`Delete? ${n} tasks keep, unassigned`,`Supprimer ? ${n} tâches restent, sans projet`);return}
   all().filter(t=>t.proj===p.id).forEach(t=>save('tasks',{...t,proj:''}));del('projects',p.id);openProj=null;$('#pd').close();toast(L('Project deleted','Projet supprimé'))});
 
 /* ---------- settings ---------- */
-$('#gear').addEventListener('click',()=>{const s=S();$('#s-def').value=s.defRem;$('#s-morn').value=s.morning;$('#s-dig').value=s.digest==='off'?'':s.digest;$('#s-snd').value=String(+s.sound);$('#s-voice').value=s.voice||'';$('#s-lang').value=LANG;aiUI();deskUI();$('#st').showModal()});
+$('#gear').addEventListener('click',()=>{const s=S();$('#s-def').value=s.defRem;$('#s-morn').value=s.morning;$('#s-dig').value=s.digest==='off'?'':s.digest;$('#s-snd').value=String(+s.sound);$('#s-voice').value=s.voice||'';$('#s-lang').value=LANG;aiUI();teamSettingsUI();deskUI();$('#st').showModal()});
+function teamSettingsUI(){const b=$('#s-team');if(!b)return;
+  if(!user||!API){b.innerHTML=`<p class="mu" style="margin:0">${L('Teams work in the online version, once you’re signed in.','Les équipes fonctionnent dans la version en ligne, une fois connecté.')}</p>`;return}
+  const me=(TM&&TM.me)||{};
+  b.innerHTML=`<div class="f"><label for="s-name">${L('Your name, as your team sees it','Votre nom, tel que l’équipe le voit')}</label><div style="display:flex;gap:var(--s2)"><input id="s-name" value="${esc(me.name||user.name||'')}" autocomplete="name"><button class="btn" type="button" data-act="saveName">${L('Save','Enregistrer')}</button></div></div>
+  ${inTeam()?`<p class="mu" style="margin:0 0 var(--s2)">${esc(TM.team.name)}: ${TM.members.length} ${L('people','personnes')}</p><ul class="l mem">${TM.members.map(m=>`<li>${avatar(m.id,'sm')}<span class="grow">${esc(m.name||m.email)}<br><span class="mu">${esc(m.email)}${m.role==='owner'?L(', owner',', propriétaire'):''}</span></span>${me.role==='owner'&&m.id!==meId()?`<button class="btn sm ghost del" type="button" data-act="rmMember" data-uid="${esc(m.id)}">${L('Remove','Retirer')}</button>`:''}</li>`).join('')}</ul>${me.role==='owner'?`<button class="btn" type="button" data-act="invite">${L('Invite people','Inviter des personnes')}</button>`:''}`:`<p class="mu" style="margin:0">${L('You’re not in a team yet. Open the Team tab to start one.','Pas encore d’équipe. Ouvrez l’onglet Équipe pour en créer une.')}</p>`}`}
+document.addEventListener('click',e=>{const a=e.target.closest('[data-act=saveName],[data-act=rmMember]');if(!a)return;
+  if(a.dataset.act==='saveName'){const name=$('#s-name').value.trim();API('api/me/name',{method:'POST',body:JSON.stringify({name})}).then(()=>{if(TM)TM.me.name=name;user.name=name;lsSet('daybook-user',user);toast(L('Name saved','Nom enregistré'));loadTeam().then(teamSettingsUI)}).catch(err=>toast(err.message))}
+  else{if(a.dataset.arm!=='1'){a.dataset.arm='1';a.textContent=L('Remove? Tap again','Retirer ? Touchez encore');return}
+    API('api/team/remove',{method:'POST',body:JSON.stringify({user:a.dataset.uid})}).then(()=>loadTeam().then(teamSettingsUI)).catch(err=>toast(err.message))}});
 $('#s-x').addEventListener('click',()=>$('#st').close());
 $('#stf').addEventListener('submit',e=>{e.preventDefault();const lang=$('#s-lang').value==='fr'?'fr':'en';lsSet('daybook-lang',lang);
   save('meta',{...S(),id:'settings',defRem:$('#s-def').value,morning:$('#s-morn').value||'08:00',digest:$('#s-dig').value||'off',sound:+$('#s-snd').value,voice:$('#s-voice').value,lang});$('#st').close();toast(L('Settings saved','Réglages enregistrés'))});
@@ -1305,9 +1418,9 @@ async function aiCall(action,extra){
     throw e}
 }
 function aiUI(){const p=$('#s-ai');if(!p)return;p.textContent=aiOn?L('On. Notes have an AI button, and Notes has “Ask your notes”.','Activé. Les notes ont un bouton IA, et Notes propose « Interroger vos notes ».'):L('Off. To turn it on, add ANTHROPIC_API_KEY to the daybook service’s Environment in Render.','Désactivé. Pour l’activer, ajoutez ANTHROPIC_API_KEY dans l’onglet Environment du service daybook sur Render.')}
-const aiMeta=x=>[x.meet?L('Meeting','Réunion'):'',x.proj||x.project||'',x.pri==2?L('Urgent','Urgente'):x.pri==1?L('High','Haute'):'',x.due?rel(x.due):'',x.time||'',x.rec?recLabel(x.rec):'',x.wait?L('Waiting on ','En attente de ')+x.wait:''].filter(Boolean).map(esc).join(', ')||L('No date','Sans date');
+const aiMeta=x=>[x.who?'→ '+x.who:'',x.meet?L('Meeting','Réunion'):'',x.proj||x.project||'',x.pri==2?L('Urgent','Urgente'):x.pri==1?L('High','Haute'):'',x.due?rel(x.due):'',x.time||'',x.rec?recLabel(x.rec):'',x.wait?L('Waiting on ','En attente de ')+x.wait:''].filter(Boolean).map(esc).join(', ')||L('No date','Sans date');
 const picks=(ts,id)=>ts.length?`<ul class="l picks" id="${id}">${ts.map((x,i)=>`<li><input type="checkbox" checked id="${id}-${i}" aria-label="${L('Keep','Garder')}"><label for="${id}-${i}"><b>${esc(x.title)}</b><br><span class="mu">${aiMeta(x)}</span></label></li>`).join('')}</ul>`:`<p class="em">${L('No actions found in this note.','Aucune action trouvée dans cette note.')}</p>`;
-function projContext(p){const ts=all().filter(t=>t.proj===p.id),td=today();
+function projContext(p){const ts=everyT().filter(t=>t.proj===p.id),td=today();
   const line=t=>`- [${t.status==='done'?'done'+(t.doneOn?' '+t.doneOn:''):t.due&&t.due<td?'LATE, was due '+t.due:t.due?'due '+t.due+(t.time?' '+t.time:''):'no date'}${t.meet?', meeting':''}] ${t.title}${t.wait?` (waiting on ${t.wait}${t.waitSince?' since '+t.waitSince:''})`:''}${t.steps&&t.steps.length?` (${t.steps.filter(s=>s.d).length}/${t.steps.length} steps done)`:''}${t.notes?' | '+t.notes.slice(0,200).replace(/\n/g,' '):''}`;
   const op=ts.filter(t=>t.status==='open').sort(sorter),dn=ts.filter(t=>t.status==='done').sort((a,b)=>(b.doneAt||0)-(a.doneAt||0)).slice(0,15);
   const ns=[...N.values()].filter(n=>n.proj===p.id).sort((a,b)=>(b.upd||0)-(a.upd||0)).slice(0,8).map(n=>`### ${noteTitle(n)}\n${(n.body||'').slice(0,1200)}`);
@@ -1331,11 +1444,14 @@ function aiShow(){const{kind,r}=aiState,b=$('#ai-body'),ok=$('#ai-ok');ok.hidden
   if(kind==='clean'){b.innerHTML=`<div class="f"><label for="ai-text">${L('Tidied text','Texte mis au propre')}</label><textarea id="ai-text" rows="12">${esc(r.text)}</textarea></div>`;ok.textContent=L('Replace the note’s text','Remplacer le texte de la note')}
   else if(kind==='extract'){b.innerHTML=`<div class="f"><label for="ai-sum">${L('Summary','Résumé')}</label><textarea id="ai-sum" rows="3">${esc(r.summary)}</textarea></div><label class="chk"><input type="checkbox" id="ai-addsum" ${r.summary?'checked':''}> ${L('Put the summary at the top of the note','Mettre le résumé en haut de la note')}</label><h3>${L('Tasks','Tâches')}</h3>${picks(r.tasks,'ai-t')}`;ok.textContent=L('Add to Daybook','Ajouter à Daybook')}
   else if(kind==='coach'){b.innerHTML=`<p style="margin:0 0 var(--s3)">${esc(r.status)}</p>${r.risks&&r.risks.length?`<h3>${L('Watch out for','Points d’attention')}</h3><ul class="risks">${r.risks.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}<h3>${L('Next steps','Prochaines étapes')}</h3>${picks(r.tasks,'ai-t')}`;ok.textContent=L('Add to Daybook','Ajouter à Daybook')}
+  else if(kind==='thread'){const li=(h,xs)=>xs&&xs.length?`<h3>${h}</h3><ul class="risks">${xs.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'';
+    b.innerHTML=`<p style="margin:0 0 var(--s3)">${esc(r.summary)}</p>${li(L('Decisions','Décisions'),r.decisions)}${li(L('Ideas worth keeping','Idées à garder'),r.ideas)}<h3>${L('Tasks','Tâches')}</h3>${picks(r.tasks,'ai-t')}<label class="chk"><input type="checkbox" id="ai-post" checked> ${L('Post this catch-up in the conversation','Publier ce résumé dans la conversation')}</label>`;ok.textContent=L('Create tasks','Créer les tâches')}
   else if(kind==='plan'){b.innerHTML=`<div class="f"><label for="ai-name">${L('Project name','Nom du projet')}</label><input id="ai-name" value="${esc(r.name)}" autocomplete="off"></div><div class="f"><label for="ai-psum">${L('What it is','De quoi il s’agit')}</label><textarea id="ai-psum" rows="3">${esc(r.summary)}</textarea></div><div class="r2"><div class="f"><label for="ai-mile">${tr('Next milestone')}</label><input id="ai-mile" value="${esc(r.mile)}" autocomplete="off"></div><div class="f"><label for="ai-mdate">${tr('Milestone date')}</label><input id="ai-mdate" type="date" value="${esc(r.mdate)}"></div></div><h3>${L('First tasks','Premières tâches')}</h3>${picks(r.tasks,'ai-t')}`;ok.textContent=L('Create the project','Créer le projet')}
 }
 function setBody(id,body){if(editNote&&editNote.id===id&&$('#nt').open){$('#nt-body').value=body;ntSave()}else{const n=N.get(id);if(n)save('notes',{...n,body,upd:Date.now()})}}
 function addTasks(ts,projId,noteProj){const made=[];ts.forEach(x=>{const t=makeTask({title:x.title,pri:x.pri,time:x.time,wait:x.wait,...(projId!==undefined?{projId}:x.project?{proj:x.project}:{projId:noteProj||''})});t.due=x.due||'';if(x.meet)t.meet=true;save('tasks',t);made.push(t.id)});return made}
 $('#aif').addEventListener('submit',e=>{e.preventDefault();const st=aiState;if(!st||!st.r)return;
+  if(st.kind==='thread'){aiState=null;$('#ai').close();catchUpSubmit(st);return}
   if(st.kind==='coach'){aiState=null;$('#ai').close();const made=addTasks(ticked(st.r.tasks,'ai-t'),st.pid);const mt=made.filter(id=>(T.get(id)||{}).meet).length;
     toast(L(`${made.length} added${mt?`, ${mt} meeting${mt>1?'s':''} in the calendar`:''}`,`${made.length} ajoutée${made.length>1?'s':''}${mt?`, ${mt} réunion${mt>1?'s':''} au calendrier`:''}`),()=>made.forEach(id=>del('tasks',id)));return}
   const n=editNote&&editNote.id===st.note?ntCollect():N.get(st.note);aiState=null;$('#ai').close();if(!n)return;
@@ -1362,6 +1478,215 @@ document.addEventListener('submit',async e=>{if(e.target.id!=='askf')return;e.pr
   askDraft=qv;askRes={busy:true};render();
   try{const r=await aiCall('ask',{question:qv});askRes={answer:r.answer,notes:r.notes||[]}}catch(err){askRes={err:err.message}}render()});
 document.addEventListener('click',e=>{const a=e.target.closest('[data-act=askClear],[data-act=coach]');if(!a)return;if(a.dataset.act==='coach')projectAI(a.dataset.pid);else{askRes=null;askDraft='';render()}});
+
+/* ---------- team: shared projects/tasks/docs, channels, messages, files, voice notes ---------- */
+let TM=null,tdb=null,CH=[],chLoaded=false,curCh=null,INVITE=null,inviteName='',recV=null,cvAtt=null,cvBusy=false;
+const MS=new Map(),drafts=new Map();
+const meId=()=>(user&&user.id)||'';
+const inTeam=()=>!!(TM&&TM.team);
+const memberName=id=>{const m=TM&&TM.members.find(x=>x.id===id);return m?(m.name||m.email.split('@')[0]):L('Someone','Quelqu’un')};
+const initials=s=>String(s||'?').split(/[\s@._-]+/).filter(Boolean).slice(0,2).map(w=>w[0].toUpperCase()).join('')||'?';
+const hashN=s=>{let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))|0;return Math.abs(h)};
+const avatar=(id,cls)=>`<span class="av ${cls||''}" style="--c:${COLORS[hashN(id)%COLORS.length]}" aria-hidden="true">${esc(initials(memberName(id)))}</span>`;
+const chLabel=c=>!c?'':c.kind==='channel'?'#'+c.name:c.kind==='dm'?memberName(c.members.find(x=>x!==meId())||meId()):(c.name||c.members.filter(x=>x!==meId()).map(memberName).join(', '));
+const chFind=id=>CH.find(c=>c.id===id);
+const unreadTotal=()=>CH.reduce((n,c)=>n+(c.id===curCh&&view==='team'&&document.visibilityState==='visible'?0:c.unread||0),0);
+function teamLost(e){if(tdb)tdb.close();tdb=null;TT=new Map();TP=new Map();TN=new Map();merge();if(TM)TM.team=null;CH=[];render()}
+async function loadTeam(){
+  if(!API||!user)return;
+  try{TM=await API('api/team')}catch(e){return}
+  if(TM.team&&!tdb){tdb=window.DaybookStore.makeDb(user.id,syncUI,teamLost,{base:'api/team/',tables:['tasks','projects','notes'],key:'team-',event:'team'});
+    const docs=s=>s.docs.map(d=>{const x=d.data()||{};return[x.id||d.id,{...x,id:x.id||d.id,team:true}]});
+    tdb.collection('tasks').onSnapshot(s=>{TT=new Map(docs(s));merge();render()});
+    tdb.collection('projects').onSnapshot(s=>{TP=new Map(docs(s));merge();render()});
+    tdb.collection('notes').onSnapshot(s=>{TN=new Map(docs(s));merge();render()});}
+  if(!TM.team&&tdb)teamLost();
+  if(INVITE&&TM.team){INVITE=null;try{sessionStorage.removeItem('daybook-invite')}catch(e){}}
+  if(INVITE&&!inviteName)API('api/invite?token='+encodeURIComponent(INVITE)).then(r=>{inviteName=r.team;render()}).catch(()=>{INVITE=null;toast(L('This invitation has expired. Ask for a new link.','Cette invitation a expiré. Demandez un nouveau lien.'));render()});
+  if(TM.team)loadChannels();else render();
+}
+let chTimer=null;
+function loadChannels(){clearTimeout(chTimer);chTimer=setTimeout(async()=>{try{const r=await API('api/chat/channels');CH=r.channels;chLoaded=true;render()}catch(e){}},120)}
+async function loadMsgs(ch,before){const cur=MS.get(ch)||{list:[],more:false,loading:false};if(cur.loading)return;cur.loading=true;MS.set(ch,cur);
+  try{const r=await API(`api/chat/messages?ch=${encodeURIComponent(ch)}${before?'&before='+before:''}`);cur.list=before?r.messages.concat(cur.list):r.messages;cur.more=r.more;cur.loaded=true}
+  catch(e){if(e.status===404){MS.delete(ch);if(curCh===ch){curCh=null;location.hash='team'}return}}finally{cur.loading=false}
+  render(before?'keep':'bottom');markRead(ch)}
+async function fetchNew(ch){const cur=MS.get(ch);if(!cur||!cur.loaded)return;const last=cur.list.length?cur.list[cur.list.length-1].id:0;
+  try{const r=await API(`api/chat/messages?ch=${encodeURIComponent(ch)}&after=${last}`);const have=new Set(cur.list.map(m=>m.id));r.messages.forEach(m=>{if(!have.has(m.id))cur.list.push(m)});render();markRead(ch)}catch(e){}}
+let readT=null;
+function markRead(ch){if(view!=='team'||curCh!==ch||document.hidden)return;const cur=MS.get(ch);const c=chFind(ch);if(!cur||!cur.list.length)return;if(c)c.unread=0;
+  clearTimeout(readT);readT=setTimeout(()=>API('api/chat/read',{method:'POST',body:JSON.stringify({ch,id:cur.list[cur.list.length-1].id})}).catch(()=>{}),400)}
+function onChat(d){if(!d)return;if(d.team){loadTeam();return}
+  loadChannels();if(d.ch&&MS.has(d.ch)){if(d.edit){loadMsgs(d.ch)}else if(d.ch===curCh)fetchNew(d.ch);else MS.get(d.ch).stale=true}}
+async function sendMsg(ch,body,file,meta){if(!ch)return;
+  const r=await API('api/chat/send',{method:'POST',body:JSON.stringify({ch,body,file,meta})});
+  const cur=MS.get(ch);if(cur&&!cur.list.some(m=>m.id===r.message.id))cur.list.push(r.message);
+  const c=chFind(ch);if(c)c.last=r.message;render('bottom');return r.message}
+async function upload(blob,name,o={}){
+  if(blob.size>10*1024*1024)throw new Error(L('Files can be 10 MB at most.','Les fichiers font 10 Mo au plus.'));
+  const h={'Content-Type':blob.type||'application/octet-stream','X-Daybook':'1','X-File-Name':encodeURIComponent(name||'file')};
+  if(o.voice){h['X-Voice']='1';h['X-Duration']=o.dur.toFixed(1)}
+  const r=await fetch('api/files',{method:'POST',credentials:'same-origin',headers:h,body:blob});let b=null;try{b=await r.json()}catch(e){}
+  if(!r.ok)throw new Error((b&&b.error)||L('Upload failed.','Échec de l’envoi.'));return b.file}
+
+/* voice notes: 30 seconds at most */
+async function voiceStart(){
+  if(!window.MediaRecorder||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){toast(L('Voice notes can’t be recorded in this browser.','Ce navigateur ne peut pas enregistrer de notes vocales.'));return}
+  let stream;try{stream=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){toast(L('Microphone access was refused. Allow it in your settings.','Accès au micro refusé. Autorisez-le dans vos réglages.'));return}
+  const type=['audio/mp4','audio/webm;codecs=opus','audio/webm','audio/ogg;codecs=opus'].find(t=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t))||'';
+  let mr;try{mr=new MediaRecorder(stream,type?{mimeType:type,audioBitsPerSecond:32000}:{})}catch(e){mr=new MediaRecorder(stream)}
+  recV={mr,chunks:[],start:Date.now(),stream,ch:curCh,cancel:false};
+  mr.ondataavailable=e=>{if(e.data&&e.data.size&&recV)recV.chunks.push(e.data)};
+  mr.onstop=voiceDone;mr.start(250);
+  recV.timer=setInterval(()=>{if(!recV)return;const s=(Date.now()-recV.start)/1000;if(s>=30){voiceStop(false);return}const el=$('#rec-t');if(el)el.textContent=`0:${pad(Math.floor(s))}`},200);render();
+}
+function voiceStop(cancel){const r=recV;if(!r||r.stopping)return;r.stopping=true;r.cancel=!!cancel;r.end=Date.now();clearInterval(r.timer);try{if(r.mr.state!=='inactive')r.mr.stop();else voiceDone()}catch(e){voiceDone()}r.stream.getTracks().forEach(t=>t.stop())}
+async function voiceDone(){const r=recV;if(!r)return;recV=null;render();if(r.cancel)return;const dur=Math.min(30,((r.end||Date.now())-r.start)/1000);
+  if(dur<0.8||!r.chunks.length){toast(L('That was too short to send.','Trop court pour être envoyé.'));return}
+  const blob=new Blob(r.chunks,{type:(r.mr.mimeType||'audio/webm').split(';')[0]});
+  cvBusy=true;render();try{const f=await upload(blob,L('Voice note','Note vocale'),{voice:true,dur});await sendMsg(r.ch,'',f.id)}catch(e){toast(e.message)}finally{cvBusy=false;render()}}
+
+/* messages */
+const fsize=n=>n>=1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB';
+function fmtBody(s){return esc(s).replace(/(https?:\/\/[^\s<]+[^\s<.,;:!?)\]'"])/g,'<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>').replace(/(^|\s)(@[\p{L}\d_-]{2,30})/gu,'$1<b class="men">$2</b>')}
+function fileHTML(f){const u='api/files/'+encodeURIComponent(f.id);
+  if(/^image\//.test(f.mime))return `<a class="mimg" href="${u}" target="_blank" rel="noopener"><img src="${u}" alt="${esc(f.name)}" loading="lazy"></a>`;
+  if(/^audio\//.test(f.mime))return `<div class="voice">${icon('mic')}<audio controls preload="metadata" src="${u}"></audio>${f.dur?`<span class="num">0:${pad(Math.round(f.dur))}</span>`:''}</div>`;
+  return `<a class="fchip" href="${u}" download="${esc(f.name)}">${icon('file')}<span>${esc(f.name)}</span><span class="mu">${fsize(f.size)}</span></a>`}
+function msgHTML(m,prev){const d=new Date(m.at),day=iso(d);
+  const sep=!prev||iso(new Date(prev.at))!==day?`<p class="dsep"><span>${esc(rel(day))}</span></p>`:'';
+  if(m.meta&&m.meta.sys==='created')return sep+`<p class="sys">${esc(memberName(m.by))} ${L('started the team. Say hello!','a créé l’équipe. Dites bonjour !')}</p>`;
+  const cont=prev&&!sep&&prev.by===m.by&&!(prev.meta&&prev.meta.sys)&&d-new Date(prev.at)<5*60000;
+  let b=m.deleted?`<span class="mu">${L('Message deleted','Message supprimé')}</span>`:'';
+  if(!m.deleted){if(m.body)b+=`<div class="mt2">${fmtBody(m.body)}</div>`;if(m.file)b+=fileHTML(m.file);
+    if(m.meta&&m.meta.task){const k=m.meta.task;b+=`<div class="mtask">${icon('list')}<span>${L('Task','Tâche')}: <b>${esc(k.title)}</b>${k.who?` → ${esc(memberName(k.who))}`:''}${k.due?`, ${esc(rel(k.due))}`:''}</span></div>`}}
+  return sep+`<div class="msg ${cont?'cont':''} ${m.by===meId()?'me':''}" data-mid="${m.id}">${cont?'':`<div class="mh">${avatar(m.by)}<b>${esc(memberName(m.by))}</b><time class="mu">${hm(d.getTime())}</time>${m.edited?`<span class="mu">${L('edited','modifié')}</span>`:''}</div>`}<div class="mb">${b}</div>${m.deleted?'':`<button class="ic mm" type="button" data-act="msgMenu" data-mid="${m.id}" aria-label="${L('More for this message','Plus pour ce message')}">${DOTS}</button>`}</div>`}
+function composerHTML(c){
+  if(recV)return `<div class="recbar" role="status"><span class="recdot"></span><b id="rec-t" class="num">0:00</b><span class="mu">/ 0:30</span><span class="grow"></span><button type="button" class="btn sm" data-act="recCancel">${L('Cancel','Annuler')}</button><button type="button" class="btn sm p" data-act="recSend">${L('Send','Envoyer')}</button></div>`;
+  return `<form class="cvf" id="cvf">${cvAtt?`<div class="att">${icon('file')}<span>${esc(cvAtt.name)}</span><span class="mu">${fsize(cvAtt.size)}</span><button type="button" class="ic" data-act="attX" aria-label="${L('Remove attachment','Retirer la pièce jointe')}">${XI}</button></div>`:''}
+  <div class="cvrow"><label class="iconbtn" for="cv-file" aria-label="${L('Attach a file','Joindre un fichier')}" title="${L('Attach a file','Joindre un fichier')}">${icon('clip')}</label><input type="file" id="cv-file" hidden>
+  <textarea id="cv-in" rows="1" enterkeyhint="${isSheet()?'enter':'send'}" placeholder="${esc(L('Message ','Message à ')+chLabel(c))}" aria-label="${L('Message','Message')}">${esc(drafts.get(c.id)||'')}</textarea>
+  <button type="button" class="iconbtn" data-act="recStart" aria-label="${L('Record a voice note, 30 seconds','Enregistrer une note vocale, 30 secondes')}" title="${L('Voice note, 30 s','Note vocale, 30 s')}">${icon('mic')}</button>
+  <button class="btn p sm" type="submit" ${cvBusy?'disabled':''}>${cvBusy?L('Sending…','Envoi…'):L('Send','Envoyer')}</button></div></form>`}
+function convHTML(c){const st=MS.get(c.id);if(!st){loadMsgs(c.id)}else if(st.stale){st.stale=false;fetchNew(c.id)}
+  const sub=c.kind==='channel'?(c.topic||L('Channel for the whole team','Canal pour toute l’équipe')):c.kind==='group'?c.members.map(memberName).join(', '):L('Direct message','Message direct');
+  const pr=c.proj&&P.get(c.proj);
+  const list=st&&st.loaded?(st.list.length?(st.more?`<p class="more"><button class="lnk" type="button" data-act="older">${L('Show earlier messages','Messages précédents')}</button></p>`:'')+st.list.map((m,i)=>msgHTML(m,st.list[i-1])).join(''):`<p class="em">${c.kind==='channel'?L(`This is the start of ${chLabel(c)}.`,`C’est le début de ${chLabel(c)}.`):L('Say hello.','Dites bonjour.')}</p>`):`<p class="em">${L('Loading…','Chargement…')}</p>`;
+  return `<section class="cv"><div class="cvh"><a class="iconbtn back" href="#team" aria-label="${L('All conversations','Toutes les conversations')}">${icon('left')}</a><div class="grow"><h2>${esc(chLabel(c))}</h2><p class="mu">${esc(sub)}${pr?` · <button class="lnk" data-act="proj" data-pid="${esc(pr.id)}">${esc(pr.name)}</button>`:''}</p></div>
+  <button class="btn sm ai-only" type="button" data-act="catchup">${icon('spark')}<span class="hide-sm"> ${L('Catch up','Résumé')}</span></button><button class="iconbtn" type="button" data-act="chFiles" aria-label="${L('Files shared here','Fichiers partagés ici')}">${icon('clip')}</button><button class="iconbtn" type="button" data-act="chMenu" aria-label="${L('Conversation settings','Réglages de la conversation')}">${DOTS}</button></div>
+  <div class="cvm" id="cvm" data-ch="${esc(c.id)}" aria-live="polite">${list}</div>${composerHTML(c)}</section>`}
+function teamListHTML(){
+  const chs=CH.filter(c=>c.kind==='channel'&&!c.archived).sort((a,b)=>a.name.localeCompare(b.name));
+  const dms=CH.filter(c=>c.kind!=='channel'&&!c.archived).sort((a,b)=>((b.last&&b.last.id)||0)-((a.last&&a.last.id)||0));
+  const rowc=c=>`<a class="chr ${c.id===curCh?'on':''} ${c.unread?'un':''}" href="#team/${esc(c.id)}">${c.kind==='channel'?'<span class="hash">#</span>':c.kind==='dm'?avatar(c.members.find(x=>x!==meId())||meId(),'sm'):`<span class="hash">${icon('team')}</span>`}<span class="nm">${esc(c.kind==='channel'?c.name:chLabel(c))}</span>${c.unread?`<span class="num">${c.unread}</span>`:''}</a>`;
+  const docs=[...N.values()].filter(n=>n.team).sort((a,b)=>(b.upd||0)-(a.upd||0)).slice(0,8);
+  const tps=[...P.values()].filter(p=>p.team&&!p.arch);
+  return `<div class="tmh"><b>${esc(TM.team.name)}</b><button class="iconbtn" type="button" data-act="newConv" aria-label="${L('New channel or message','Nouveau canal ou message')}">${icon('edit')}</button></div>
+  <p class="lb">${L('Channels','Canaux')}</p>${chs.map(rowc).join('')}
+  <p class="lb">${L('Messages','Messages')}</p>${dms.length?dms.map(rowc).join(''):`<button class="lnk sm" data-act="newConv" data-k="dm">${icon('plus')}${L('Message someone','Écrire à quelqu’un')}</button>`}
+  <p class="lb">${L('Team projects','Projets d’équipe')}</p>${tps.map(p=>`<a class="chr" href="#projects" data-act="proj" data-pid="${esc(p.id)}"><span class="dot" style="--c:${col(p.color)}"></span><span class="nm">${esc(p.name)}</span></a>`).join('')}<button class="lnk sm" data-act="newTeamProj">${icon('plus')}${L('New team project','Nouveau projet d’équipe')}</button>
+  <p class="lb">${L('Shared docs','Documents partagés')}</p>${docs.map(n=>`<button class="chr" type="button" data-act="openNote" data-nid="${esc(n.id)}">${icon('notes')}<span class="nm">${esc(noteTitle(n))}</span></button>`).join('')}<button class="lnk sm" data-act="newDoc">${icon('plus')}${L('New doc','Nouveau document')}</button>
+  <p class="lb">${L('People','Membres')} (${TM.members.length})</p><div class="ppl">${TM.members.map(m=>`<button class="chr" type="button" data-act="dmTo" data-uid="${esc(m.id)}">${avatar(m.id,'sm')}<span class="nm">${esc(m.name||m.email)}${m.id===meId()?L(' (you)',' (vous)'):''}</span></button>`).join('')}</div>
+  ${TM.me.role==='owner'?`<button class="btn sm" type="button" data-act="invite" style="margin-top:var(--s3)">${icon('plus')} ${L('Invite people','Inviter des personnes')}</button>`:''}`}
+function vTeam(){
+  if(!API||mode==='local'||!user)return `<p class="em">${L('Teams work in the online version, once you’re signed in.','Les équipes fonctionnent dans la version en ligne, une fois connecté.')}</p>`;
+  if(!TM)return `<p class="em">${L('Loading your team…','Chargement de votre équipe…')}</p>`;
+  if(!TM.team){
+    if(INVITE)return `<div class="phead" style="max-width:560px"><h2>${L('Join ','Rejoindre ')}${esc(inviteName||L('the team','l’équipe'))}</h2><p class="mu">${L('You were invited. Your own tasks and notes stay private; shared projects, channels and messages appear here.','Vous avez été invité. Vos tâches et notes restent privées ; les projets partagés, canaux et messages apparaissent ici.')}</p><div class="row"><button class="btn p" data-act="joinTeam">${L('Join the team','Rejoindre l’équipe')}</button></div></div>`;
+    return `<form class="phead" id="tmf" style="max-width:560px"><h2>${L('Start your team','Créez votre équipe')}</h2><p class="mu">${L('Share projects and tasks, talk in channels and direct messages, send files and voice notes. Your own tasks and notes stay private.','Partagez projets et tâches, discutez en canaux et messages directs, envoyez fichiers et notes vocales. Vos tâches et notes restent privées.')}</p>
+    <div class="f"><label for="tm-name">${L('Team name','Nom de l’équipe')}</label><input id="tm-name" required autocomplete="organization" placeholder="Babi Life"></div><div class="f"><label for="tm-me">${L('Your name, as the team sees it','Votre nom, tel que l’équipe le voit')}</label><input id="tm-me" required autocomplete="name" value="${esc(TM.me.name||'')}"></div><button class="btn p" type="submit">${L('Start the team','Créer l’équipe')}</button></form>`}
+  if(!curCh&&!narrow()&&CH.length){const g=CH.find(c=>c.kind==='channel'&&c.name==='general')||CH[0];curCh=g.id}
+  const c=curCh&&chFind(curCh);
+  if(curCh&&!c&&chLoaded){curCh=null}
+  document.body.classList.toggle('chatting',!!c&&narrow());
+  return `<div class="tm ${c?'has':''}"><aside class="tml">${teamListHTML()}</aside><div class="tmc">${c?convHTML(c):`<p class="em">${chLoaded?L('Pick a conversation, or start one.','Choisissez une conversation, ou démarrez-en une.'):L('Loading…','Chargement…')}</p>`}</div></div>`}
+
+/* dialogs: new conversation, conversation settings, files, task from message, invite */
+function dlg(id,html,onSubmit){let d=document.getElementById(id);if(!d){d=document.createElement('dialog');d.id=id;document.body.appendChild(d)}
+  d.innerHTML=`<form>${html}</form>`;d.querySelector('form').addEventListener('submit',e=>{e.preventDefault();onSubmit&&onSubmit(d)});d.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>d.close()));d.showModal();return d}
+const people=(sel,me)=>TM.members.filter(m=>me||m.id!==meId()).map(m=>`<label class="chk"><input type="checkbox" name="who" value="${esc(m.id)}" ${sel.includes(m.id)?'checked':''}>${avatar(m.id,'sm')} ${esc(m.name||m.email)}</label>`).join('');
+const teamProjOpts=sel=>`<option value="">${L('No project','Sans projet')}</option>`+[...P.values()].filter(p=>p.team&&!p.arch).map(p=>`<option value="${esc(p.id)}" ${p.id===sel?'selected':''}>${esc(p.name)}</option>`).join('');
+const whoOpts=sel=>`<option value="">${L('Nobody yet','Personne pour l’instant')}</option>`+TM.members.map(m=>`<option value="${esc(m.id)}" ${m.id===sel?'selected':''}>${esc(m.name||m.email)}${m.id===meId()?L(' (me)',' (moi)'):''}</option>`).join('');
+function newConv(kind){
+  dlg('ncd',`<h2>${L('New conversation','Nouvelle conversation')}</h2><div class="seg" role="group" id="nc-k" style="margin-bottom:var(--s4)"><button type="button" data-k="channel">${L('Channel','Canal')}</button><button type="button" data-k="dm">${L('Message','Message')}</button></div>
+  <div id="nc-ch"><div class="f"><label for="nc-name">${L('Channel name','Nom du canal')}</label><input id="nc-name" placeholder="${L('marketing','marketing')}" autocomplete="off"></div><div class="f"><label for="nc-topic">${L('What it’s for','À quoi il sert')}</label><input id="nc-topic" autocomplete="off" placeholder="${L('Brainstorm for the launch','Brainstorm pour le lancement')}"></div><div class="f"><label for="nc-proj">${L('Linked project','Projet lié')}</label><select id="nc-proj">${teamProjOpts('')}</select></div></div>
+  <div id="nc-dm"><p class="mu" style="margin:0 0 var(--s2)">${L('One person for a direct message, several for a group.','Une personne pour un message direct, plusieurs pour un groupe.')}</p>${people([],false)||`<p class="em">${L('Invite people first.','Invitez d’abord des personnes.')}</p>`}<div class="f" style="margin-top:var(--s2)"><label for="nc-gname">${L('Group name (optional)','Nom du groupe (facultatif)')}</label><input id="nc-gname" autocomplete="off"></div></div>
+  <div class="fa"><span></span><div><button class="btn" type="button" data-close>${L('Cancel','Annuler')}</button><button class="btn p" type="submit">${L('Start','Démarrer')}</button></div></div>`,async d=>{
+    const k=d.dataset.k,body=k==='channel'?{kind:'channel',name:$('#nc-name').value,topic:$('#nc-topic').value,proj:$('#nc-proj').value}:(()=>{const w=[...d.querySelectorAll('input[name=who]:checked')].map(x=>x.value);return{kind:w.length>1?'group':'dm',members:w,name:$('#nc-gname').value}})();
+    try{const r=await API('api/chat/channels',{method:'POST',body:JSON.stringify(body)});d.close();await openConv(r.channel)}catch(e){toast(e.message)}});
+  const d=$('#ncd'),setK=k=>{d.dataset.k=k;d.querySelectorAll('#nc-k button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.k===k)));$('#nc-ch').hidden=k!=='channel';$('#nc-dm').hidden=k==='channel'};
+  d.querySelector('#nc-k').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b)setK(b.dataset.k)});setK(kind||'channel');
+}
+async function openConv(ch){if(ch&&!chFind(ch.id))CH.push({...ch,members:ch.members||[],unread:0,last:null});loadChannels();location.hash='team/'+ch.id}
+async function dmTo(uid){if(uid===meId())return;try{const r=await API('api/chat/channels',{method:'POST',body:JSON.stringify({kind:'dm',members:[uid]})});openConv(r.channel)}catch(e){toast(e.message)}}
+function chSettings(){const c=chFind(curCh);if(!c)return;
+  dlg('chd',`<h2>${esc(chLabel(c))}</h2>${c.kind==='dm'?'':`<div class="f"><label for="cd-name">${L('Name','Nom')}</label><input id="cd-name" value="${esc(c.name)}" autocomplete="off"></div>`}<div class="f"><label for="cd-topic">${L('What it’s for','À quoi il sert')}</label><input id="cd-topic" value="${esc(c.topic||'')}" autocomplete="off"></div><div class="f"><label for="cd-proj">${L('Linked project','Projet lié')}</label><select id="cd-proj">${teamProjOpts(c.proj)}</select></div>${c.kind==='channel'?`<label class="chk"><input type="checkbox" id="cd-arch"> ${L('Archive this channel','Archiver ce canal')}</label>`:''}
+  <div class="fa"><span></span><div><button class="btn" type="button" data-close>${L('Cancel','Annuler')}</button><button class="btn p" type="submit">${L('Save','Enregistrer')}</button></div></div>`,async d=>{
+    const b={id:c.id,topic:$('#cd-topic').value,proj:$('#cd-proj').value};if($('#cd-name'))b.name=$('#cd-name').value;if($('#cd-arch')&&$('#cd-arch').checked)b.archived=true;
+    try{await API('api/chat/channels/update',{method:'POST',body:JSON.stringify(b)});Object.assign(c,b);d.close();if(b.archived){curCh=null;location.hash='team'}loadChannels();render()}catch(e){toast(e.message)}})}
+async function chFiles(){const c=chFind(curCh);if(!c)return;const d=dlg('fld',`<h2>${L('Files in ','Fichiers dans ')}${esc(chLabel(c))}</h2><div id="fl-b"><p class="em">${L('Loading…','Chargement…')}</p></div><div class="fa"><span></span><button class="btn" type="button" data-close>${L('Close','Fermer')}</button></div>`);
+  try{const r=await API('api/chat/files?ch='+encodeURIComponent(c.id));$('#fl-b').innerHTML=r.files.length?`<ul class="l files">${r.files.map(f=>`<li>${/^audio\//.test(f.mime)?fileHTML({...f}):`<a class="fchip" href="api/files/${esc(f.id)}" ${/^image\//.test(f.mime)?'target="_blank" rel="noopener"':`download="${esc(f.name)}"`}>${icon(/^image\//.test(f.mime)?'img':'file')}<span>${esc(f.name)}</span><span class="mu">${fsize(f.size)}</span></a>`}<span class="mu">${esc(memberName(f.by))}, ${esc(rel(iso(new Date(f.at))))}</span></li>`).join('')}</ul>`:`<p class="em">${L('Nothing shared here yet. Attach a file with the clip in the message box.','Rien de partagé ici. Joignez un fichier avec le trombone de la zone de message.')}</p>`}catch(e){$('#fl-b').innerHTML=`<p class="late">${esc(e.message)}</p>`}}
+function taskFromMsg(m){const c=chFind(curCh);const tp=c&&c.proj&&P.get(c.proj)?c.proj:'';
+  dlg('tkd',`<h2>${L('Make a team task','Créer une tâche d’équipe')}</h2><div class="f"><label for="tk-t">${L('Task','Tâche')}</label><input id="tk-t" value="${esc((m.body||'').split('\n')[0].slice(0,200))}" required autocomplete="off"></div>
+  <div class="r2"><div class="f"><label for="tk-who">${L('Who does it','Qui s’en charge')}</label><select id="tk-who">${whoOpts(meId())}</select></div><div class="f"><label for="tk-due">${L('By when','Pour quand')}</label><input id="tk-due" type="date"></div></div>
+  <div class="f"><label for="tk-p">${L('Project','Projet')}</label><select id="tk-p">${teamProjOpts(tp)}</select></div><label class="chk"><input type="checkbox" id="tk-post" checked> ${L('Tell the conversation','Prévenir la conversation')}</label>
+  <div class="fa"><span></span><div><button class="btn" type="button" data-close>${L('Cancel','Annuler')}</button><button class="btn p" type="submit">${L('Create task','Créer la tâche')}</button></div></div>`,async d=>{
+    const title=$('#tk-t').value.trim();if(!title)return;const who=$('#tk-who').value,due=$('#tk-due').value;
+    const t={...makeTask({title,projId:$('#tk-p').value}),team:true,by:meId(),who,whoBy:meId(),whoAt:Date.now(),due,notes:L('From ','Depuis ')+chLabel(c)+(m.body&&m.body.length>title.length?'\n'+m.body:'')};
+    save('tasks',t);d.close();toast(L('Team task created','Tâche d’équipe créée'),()=>del('tasks',t.id));
+    if($('#tk-post').checked)sendMsg(curCh,'',null,{task:{title,who,due}}).catch(()=>{})})}
+function msgMenu(btn,mid){const st=MS.get(curCh);const m=st&&st.list.find(x=>String(x.id)===String(mid));if(!m)return;
+  openChoice(btn,L('Message','Message'),[{v:'task',label:L('Make a team task','Créer une tâche d’équipe')},{v:'mine',label:L('Add to my tasks','Ajouter à mes tâches')},...(m.body?[{v:'copy',label:L('Copy text','Copier le texte')}]:[]),...(m.by===meId()?[{v:'del',html:`<span class="del">${L('Delete message','Supprimer le message')}</span>`}]:[])],v=>{
+    if(v==='task')taskFromMsg(m);
+    else if(v==='mine'){const c=chFind(curCh);const t=makeTask({title:(m.body||L('Follow up on a voice note','Suivre une note vocale')).split('\n')[0].slice(0,200),projId:''});t.due='';t.notes=`${L('From ','Depuis ')}${chLabel(c)}, ${memberName(m.by)}:\n${m.body||''}`;save('tasks',t);toast(L('Added to your tasks','Ajoutée à vos tâches'),()=>del('tasks',t.id))}
+    else if(v==='copy'){navigator.clipboard&&navigator.clipboard.writeText(m.body).then(()=>toast(L('Copied','Copié'))).catch(()=>{})}
+    else if(v==='del'){API('api/chat/delete',{method:'POST',body:JSON.stringify({id:m.id})}).then(()=>{m.deleted=true;m.body='';m.file=null;render()}).catch(e=>toast(e.message))}})}
+async function invite(){try{const r=await API('api/team/invite',{method:'POST'});const link=`${location.origin}${location.pathname.replace(/index\.html$/,'')}#join=${r.token}`;
+  dlg('ivd',`<h2>${L('Invite people','Inviter des personnes')}</h2><p class="mu">${L(`Send this link to the people you want in ${TM.team.name}. It works for 7 days and up to 20 people. They create their own account; their own tasks stay private.`,`Envoyez ce lien aux personnes à inviter dans ${TM.team.name}. Il marche 7 jours et pour 20 personnes au plus. Chacun crée son compte ; ses tâches restent privées.`)}</p><div class="f"><input id="iv-l" readonly value="${esc(link)}" aria-label="${L('Invitation link','Lien d’invitation')}"></div>
+  <div class="fa"><span></span><div><button class="btn" type="button" data-close>${L('Close','Fermer')}</button>${navigator.share?`<button class="btn" type="button" id="iv-s">${L('Share…','Partager…')}</button>`:''}<button class="btn p" type="submit">${L('Copy link','Copier le lien')}</button></div></div>`,()=>{const i=$('#iv-l');i.select();(navigator.clipboard?navigator.clipboard.writeText(link):Promise.reject()).then(()=>toast(L('Link copied','Lien copié'))).catch(()=>{document.execCommand&&document.execCommand('copy');toast(L('Link copied','Lien copié'))})});
+  const s=$('#iv-s');if(s)s.addEventListener('click',()=>navigator.share({title:'Daybook',text:L(`Join ${TM.team.name} on Daybook`,`Rejoignez ${TM.team.name} sur Daybook`),url:link}).catch(()=>{}))}catch(e){toast(e.message)}}
+async function catchUp(){const c=chFind(curCh),st=MS.get(curCh);if(!c||!st||!st.list.length){toast(L('Nothing to catch up on yet.','Rien à résumer pour l’instant.'));return}
+  const text=st.list.filter(m=>!m.deleted&&!(m.meta&&m.meta.sys)).slice(-250).map(m=>`${memberName(m.by)} (${iso(new Date(m.at))} ${hm(new Date(m.at).getTime())}): ${m.body||''}${m.file?(/^audio/.test(m.file.mime)?' [voice note]':' [file: '+m.file.name+']'):''}${m.meta&&m.meta.task?' [task: '+m.meta.task.title+']':''}`).join('\n');
+  aiOpen(L('Catch up: ','Résumé : ')+chLabel(c),L('Summary, decisions and action items. Tick the tasks to create; they go to the people named.','Résumé, décisions et actions. Cochez les tâches à créer ; elles vont aux personnes nommées.'));
+  const sx=aiState={kind:'thread',ch:c.id};
+  try{sx.r=await aiCall('thread',{text,people:TM.members.map(m=>m.name||m.email)});if(aiState===sx)aiShow()}catch(e){if(aiState===sx)$('#ai-body').innerHTML=`<p class="late">${esc(e.message)}</p>`}}
+const memberByName=n=>TM&&TM.members.find(m=>(m.name||m.email)===n);
+function catchUpSubmit(st){const r=st.r,c=chFind(st.ch);const ts=ticked(r.tasks,'ai-t');const tp=c&&c.proj&&P.get(c.proj)?c.proj:'';const made=[];
+  ts.forEach(x=>{const w=memberByName(x.who);const t={...makeTask({title:x.title,pri:x.pri,time:x.time,projId:tp}),team:true,by:meId(),who:w?w.id:'',whoBy:meId(),whoAt:Date.now(),due:x.due||'',notes:L('From ','Depuis ')+chLabel(c)};if(x.meet)t.meet=true;save('tasks',t);made.push(t.id)});
+  if($('#ai-post')&&$('#ai-post').checked){const b=[`${L('Catch-up','Résumé')}: ${r.summary}`,r.decisions.length?L('Decisions:','Décisions :')+'\n'+r.decisions.map(x=>'- '+x).join('\n'):'',ts.length?L('Tasks:','Tâches :')+'\n'+ts.map(x=>`- ${x.title}${x.who?' → '+x.who:''}${x.due?' ('+rel(x.due)+')':''}`).join('\n'):''].filter(Boolean).join('\n\n');sendMsg(st.ch,b.slice(0,4000)).catch(e=>toast(e.message))}
+  toast(L(`${made.length} team task${made.length===1?'':'s'} created`,`${made.length} tâche${made.length>1?'s':''} d’équipe créée${made.length>1?'s':''}`),made.length?()=>made.forEach(id=>del('tasks',id)):null)}
+async function projChannel(pid){const p=P.get(pid);if(!p)return;const c=CH.find(x=>x.kind==='channel'&&x.proj===pid&&!x.archived);if(c){location.hash='team/'+c.id;return}
+  try{const r=await API('api/chat/channels',{method:'POST',body:JSON.stringify({kind:'channel',name:p.name.slice(0,30),topic:L('Project channel','Canal du projet'),proj:pid})});openConv(r.channel)}catch(e){toast(e.message)}}
+
+document.addEventListener('submit',async e=>{
+  if(e.target.id==='cvf'){e.preventDefault();const i=$('#cv-in'),body=i.value,c=chFind(curCh);if(!c||cvBusy||(!body.trim()&&!cvAtt))return;
+    cvBusy=true;render();try{await sendMsg(c.id,body,cvAtt&&cvAtt.id);drafts.delete(c.id);cvAtt=null}catch(err){toast(err.message)}finally{cvBusy=false;render('bottom');const n=$('#cv-in');if(n&&!isSheet())n.focus()}}
+  else if(e.target.id==='tmf'){e.preventDefault();try{await API('api/team',{method:'POST',body:JSON.stringify({name:$('#tm-name').value,me:$('#tm-me').value,lang:LANG})});await loadTeam();toast(L('Your team is ready. Invite people from the Team list.','Votre équipe est prête. Invitez des personnes depuis la liste Équipe.'))}catch(err){toast(err.message)}}
+});
+document.addEventListener('input',e=>{if(e.target.id==='cv-in'){drafts.set(curCh,e.target.value);e.target.style.height='auto';e.target.style.height=Math.min(160,e.target.scrollHeight)+'px'}});
+document.addEventListener('keydown',e=>{if(e.target.id==='cv-in'&&e.key==='Enter'&&!e.shiftKey&&!isSheet()){e.preventDefault();e.target.form.requestSubmit()}});
+document.addEventListener('change',async e=>{if(e.target.id!=='cv-file')return;const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
+  cvBusy=true;render();try{cvAtt=await upload(f,f.name)}catch(err){toast(err.message)}finally{cvBusy=false;render()}});
+document.addEventListener('click',e=>{const a=e.target.closest('[data-act]');if(!a)return;const act=a.dataset.act;
+  if(act==='newConv')newConv(a.dataset.k);
+  else if(act==='dmTo')dmTo(a.dataset.uid);
+  else if(act==='chMenu')chSettings();
+  else if(act==='chFiles')chFiles();
+  else if(act==='msgMenu')msgMenu(a,a.dataset.mid);
+  else if(act==='recStart')voiceStart();
+  else if(act==='recCancel')voiceStop(true);
+  else if(act==='recSend')voiceStop(false);
+  else if(act==='attX'){cvAtt=null;render()}
+  else if(act==='older'){const st=MS.get(curCh);if(st&&st.list.length)loadMsgs(curCh,st.list[0].id)}
+  else if(act==='invite')invite();
+  else if(act==='catchup')catchUp();
+  else if(act==='projChat')projChannel(a.dataset.pid);
+  else if(act==='newDoc')openNote(null,{kind:'note',team:true});
+  else if(act==='newTeamProj')openPd(null,true);
+  else if(act==='joinTeam'){API('api/team/join',{method:'POST',body:JSON.stringify({invite:INVITE})}).then(r=>{INVITE=null;try{sessionStorage.removeItem('daybook-invite')}catch(x){}toast(L('Welcome to ','Bienvenue dans ')+r.team);loadTeam()}).catch(err=>{INVITE=null;toast(err.message);render()})}
+});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&inTeam()){loadChannels();if(curCh&&view==='team')fetchNew(curCh)}});
+
 
 /* ---------- actions ---------- */
 document.addEventListener('click',e=>{
@@ -1407,7 +1732,7 @@ document.addEventListener('click',e=>{
 document.addEventListener('keydown',e=>{
   if(e.target.matches('input,textarea,select')||e.metaKey||e.ctrlKey||e.altKey||document.querySelector('dialog[open]'))return;
   if(e.key==='n'){e.preventDefault();openAdd()}else if(e.key==='j'){e.preventDefault();journalToday()}else if(e.key==='/'){e.preventDefault();document.body.classList.add('searching');$('#sr').focus()}
-  else if(/^[1-7]$/.test(e.key)){location.hash=VIEWS[+e.key-1][0]}
+  else if(/^[1-8]$/.test(e.key)){location.hash=VIEWS[+e.key-1][0]}
   else if(e.key==='Enter'&&e.target.dataset&&e.target.dataset.act==='day'){selDay=e.target.dataset.d;render()}
 });
 /* drag & drop */
@@ -1425,7 +1750,7 @@ mn.addEventListener('touchend',()=>{if(!sw)return;const{li,dx}=sw,id=li.dataset.
   if(dx>90)finish(id);else if(dx<-90)move(id,add(today(),1),L('Moved to tomorrow','Déplacée à demain'))});
 
 /* ---------- routing ---------- */
-function route(){const h=location.hash.slice(1);view=VIEWS.some(v=>v[0]===h)?h:'today';if(view!=='projects')openProj=null;if(q){q='';$('#sr').value='';document.body.classList.remove('searching')}closeMenu();closeAdd();render()}
+function route(){const h=location.hash.slice(1),[hv,hx]=h.split('/');view=VIEWS.some(v=>v[0]===hv)?hv:'today';if(view==='team'){const n=hx||null;if(n!==curCh){curCh=n;cvAtt=null}}else document.body.classList.remove('chatting');if(view!=='projects')openProj=null;if(q){q='';$('#sr').value='';document.body.classList.remove('searching')}closeMenu();closeAdd();render()}
 addEventListener('hashchange',()=>{route();scrollTo(0,0)});
 route();
 let lastDay=today();setInterval(()=>{if(today()!==lastDay){lastDay=today();render()}},60000);
@@ -1434,13 +1759,15 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden){render();
 /* ---------- account, device notifications, backup ---------- */
 const API=window.DaybookStore&&window.DaybookStore.api;
 let user=null,canSignup=false;
-function authHTML(){return `<div class="pn" style="max-width:480px"><h2>${canSignup?L('Create your daybook account','Créez votre compte Daybook'):L('Sign in to your daybook','Connectez-vous à votre Daybook')}</h2><p class="mu">${canSignup?L('This is the only account this Daybook will accept. It keeps your phone and computer in sync.','C’est le seul compte que ce Daybook acceptera. Il synchronise votre téléphone et votre ordinateur.'):L('One account keeps your phone and computer in sync.','Un seul compte synchronise votre téléphone et votre ordinateur.')}</p><form id="auth-f" novalidate><div class="f"><label for="a-email">Email</label><input id="a-email" type="email" autocomplete="email" inputmode="email" required></div><div class="f"><label for="a-pass">${L('Password','Mot de passe')}${canSignup?L(' (at least 8 characters)',' (8 caractères au moins)'):''}</label><input id="a-pass" type="password" autocomplete="${canSignup?'new-password':'current-password'}" minlength="8" required></div><p id="a-msg" role="alert" class="late" style="margin:0 0 var(--s3);min-height:1.5em"></p><button class="btn p" type="submit" id="a-in">${canSignup?L('Create account','Créer le compte'):L('Sign in','Se connecter')}</button></form></div>`}
+function authHTML(){const inv=!!INVITE;return `<div class="pn" style="max-width:480px"><h2>${inv?L('Join ','Rejoindre ')+esc(inviteName||L('your team','votre équipe'))+L(' on Daybook',' sur Daybook'):canSignup?L('Create your daybook account','Créez votre compte Daybook'):L('Sign in to your daybook','Connectez-vous à votre Daybook')}</h2><p class="mu">${inv?(canSignup?L('Create your account. Your own tasks and notes stay private; the team’s projects, channels and messages are shared.','Créez votre compte. Vos tâches et notes restent privées ; les projets, canaux et messages de l’équipe sont partagés.'):L('Sign in with your Daybook account to join.','Connectez-vous avec votre compte Daybook pour rejoindre.')):canSignup?L('This is the only account this Daybook will accept. It keeps your phone and computer in sync.','C’est le seul compte que ce Daybook acceptera. Il synchronise votre téléphone et votre ordinateur.'):L('One account keeps your phone and computer in sync.','Un seul compte synchronise votre téléphone et votre ordinateur.')}</p><form id="auth-f" novalidate>${canSignup?`<div class="f"><label for="a-name">${L('Your name','Votre nom')}</label><input id="a-name" autocomplete="name" required></div>`:''}<div class="f"><label for="a-email">Email</label><input id="a-email" type="email" autocomplete="email" inputmode="email" required></div><div class="f"><label for="a-pass">${L('Password','Mot de passe')}${canSignup?L(' (at least 8 characters)',' (8 caractères au moins)'):''}</label><input id="a-pass" type="password" autocomplete="${canSignup?'new-password':'current-password'}" minlength="8" required></div><p id="a-msg" role="alert" class="late" style="margin:0 0 var(--s3);min-height:1.5em"></p><button class="btn p" type="submit" id="a-in">${canSignup?L('Create account','Créer le compte'):L('Sign in','Se connecter')}</button>${inv?`<p style="margin:var(--s4) 0 0"><button class="lnk" type="button" data-act="authSwap">${canSignup?L('I already have a Daybook account','J’ai déjà un compte Daybook'):L('I’m new here','Je suis nouveau')}</button></p>`:''}</form></div>`}
+document.addEventListener('click',e=>{if(e.target.closest('[data-act=authSwap]')){canSignup=!canSignup;$('#main').innerHTML=authHTML()}});
 function signedIn(u){lsSet('daybook-user',u);mode='wait';startDb(u)}
 document.addEventListener('submit',async e=>{if(e.target.id!=='auth-f'||!API)return;e.preventDefault();
   const b=$('#a-in'),m=$('#a-msg'),label=b.textContent,email=$('#a-email').value.trim(),password=$('#a-pass').value;
   if(!/^\S+@\S+\.\S+$/.test(email)||password.length<8){m.textContent=L('Enter your email and a password of at least 8 characters.','Entrez votre email et un mot de passe d’au moins 8 caractères.');return}
   b.disabled=true;b.textContent=canSignup?L('Creating…','Création…'):L('Signing in…','Connexion…');m.textContent='';
-  try{const r=await API(canSignup?'api/signup':'api/login',{method:'POST',body:JSON.stringify({email,password})});signedIn(r.user)}
+  const name=$('#a-name')?$('#a-name').value.trim():'';
+  try{const r=await API(canSignup?'api/signup':'api/login',{method:'POST',body:JSON.stringify({email,password,name,...(INVITE?{invite:INVITE}:{})})});if(INVITE){INVITE=null;try{sessionStorage.removeItem('daybook-invite')}catch(x){}location.hash='team'}signedIn(r.user)}
   catch(err){m.textContent=!err.status?L('Can’t reach Daybook. Check your connection and try again.','Daybook est injoignable. Vérifiez votre connexion et réessayez.'):err.message;if(err.status===403)canSignup=false}
   finally{b.disabled=false;b.textContent=label}});
 const b64u=s=>{const p='='.repeat((4-s.length%4)%4),b=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0))};
@@ -1491,21 +1818,24 @@ function subscribe(){
     if(!firstTick&&mode==='db'&&db&&db.isLoaded&&db.isLoaded()){firstTick=true;tick()}};
   const fail=e=>{toast('Sync problem: '+(e&&e.message||'retrying'))};
   const docs=s=>s.docs.map(d=>{const x=d.data()||{};return[x.id||d.id,{...x,id:x.id||d.id}]});
-  db.collection('tasks').onSnapshot(s=>{T=new Map(docs(s));ready('t')},fail);
-  db.collection('projects').onSnapshot(s=>{P=new Map(docs(s));ready('p')},fail);
+  db.collection('tasks').onSnapshot(s=>{PT=new Map(docs(s));merge();ready('t')},fail);
+  db.collection('projects').onSnapshot(s=>{PP=new Map(docs(s));merge();ready('p')},fail);
   db.collection('meta').onSnapshot(s=>{M=Object.fromEntries(docs(s));ready('m')},fail);
-  db.collection('notes').onSnapshot(s=>{N=new Map(docs(s));if(mode==='db')render()},fail);
+  db.collection('notes').onSnapshot(s=>{PN=new Map(docs(s));merge();if(mode==='db')render()},fail);
 }
-function authLost(){if(db&&db.close)db.close();db=null;user=null;try{localStorage.removeItem('daybook-user')}catch(e){}mode='auth';render()}
-function startDb(u){if(user)return;user=u;db=window.DaybookStore.makeDb(u.id,syncUI,authLost);subscribe();aiCheck()}
+function authLost(){if(db&&db.close)db.close();if(window.DaybookStore&&window.DaybookStore.closeLive)window.DaybookStore.closeLive();if(tdb)teamLost();TM=null;db=null;user=null;try{localStorage.removeItem('daybook-user')}catch(e){}mode='auth';render()}
+function startDb(u){if(user)return;user=u;db=window.DaybookStore.makeDb(u.id,syncUI,authLost);subscribe();aiCheck();window.DaybookStore.on('chat',onChat);loadTeam()}
 (async()=>{
+  const jm=location.hash.match(/^#join=([\w-]{20,100})$/);if(jm){try{sessionStorage.setItem('daybook-invite',jm[1])}catch(e){}history.replaceState(null,'',location.pathname+location.search+'#team');route()}
+  try{INVITE=sessionStorage.getItem('daybook-invite')}catch(e){}
   if(window.__DAYBOOK_DB){db=window.__DAYBOOK_DB;subscribe();aiCheck();return}
   db=await use('db');if(db){subscribe();aiCheck();return}
   if(!API||location.protocol==='file:'){clearTimeout(timer);mode='local';lsLoad();render();tick();return}
   if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
   try{const r=await API('api/me');clearTimeout(timer);signedIn(r.user)}
   catch(e){clearTimeout(timer);const cached=lsGet('daybook-user',null);
-    if(e.status===401){canSignup=!!(e.body&&e.body.canSignup);mode='auth';render()}
+    if(e.status===401){canSignup=!!(e.body&&e.body.canSignup)||!!INVITE;mode='auth';render();
+      if(INVITE)API('api/invite?token='+encodeURIComponent(INVITE)).then(r=>{inviteName=r.team;if(mode==='auth')$('#main').innerHTML=authHTML()}).catch(()=>{INVITE=null;try{sessionStorage.removeItem('daybook-invite')}catch(x){}canSignup=!!(e.body&&e.body.canSignup);if(mode==='auth'){$('#main').innerHTML=authHTML();const m=$('#a-msg');if(m)m.textContent=L('This invitation has expired or was used up. Ask for a new link.','Cette invitation a expiré ou a été utilisée. Demandez un nouveau lien.')}})}
     else if(cached&&cached.id){startDb(cached)}
     else{mode='auth';render();const m=$('#a-msg');if(m)m.textContent=L('Can’t reach Daybook right now. Check your connection and reload.','Daybook est injoignable. Vérifiez votre connexion et rechargez.')}}
 })();

@@ -18,7 +18,7 @@ function client(ip) {
     const headers = Object.assign({ 'Content-Type': 'application/json', 'X-Daybook': '1', 'X-Forwarded-For': ip || '10.0.0.1' }, opt.headers || {});
     const cookie = Object.entries(jar).map(([k, v]) => `${k}=${v}`).join('; ');
     if (cookie) headers.Cookie = cookie;
-    const r = await fetch(base + path, { method: opt.method || 'GET', headers, body: opt.body ? JSON.stringify(opt.body) : undefined, redirect: 'manual' });
+    const r = await fetch(base + path, { method: opt.method || 'GET', headers, body: opt.raw !== undefined ? opt.raw : opt.body ? JSON.stringify(opt.body) : undefined, redirect: 'manual' });
     const sc = r.headers.get('set-cookie');
     if (sc) { const [kv] = sc.split(';'); const [k, v] = kv.split('='); if (v) jar[k] = v; else delete jar[k]; }
     let body = null; const text = await r.text(); try { body = JSON.parse(text); } catch (e) { body = text; }
@@ -31,8 +31,8 @@ function client(ip) {
   await migrate();
   await new Promise((r) => server.listen(0, r));
   base = 'http://127.0.0.1:' + server.address().port;
-  const A = client('10.0.0.1'), B = client('10.0.0.2'), anon = client('10.0.0.3');
-  let aUser;
+  const A = client('10.0.0.1'), B = client('10.0.0.2'), anon = client('10.0.0.3'), T1 = client('10.0.0.4'), T2 = client('10.0.0.5');
+  let aUser, teamInvite, amaId, kofiId, general, dmId;
 
   await t('health check answers', async () => { const r = await anon('/healthz'); assert.strictEqual(r.status, 200); });
   await t('new install offers the first account', async () => {
@@ -196,6 +196,77 @@ function client(ip) {
     } finally {
       fake.close(); delete process.env.ANTHROPIC_API_KEY; delete process.env.ANTHROPIC_BASE_URL;
     }
+  });
+  await t('team: create, invite, join by link; only members see the team', async () => {
+    assert.strictEqual((await A('/api/team')).body.team, null);
+    const c = await A('/api/team', { method: 'POST', body: { name: 'Babi Life', me: 'Charles' } });
+    assert.strictEqual(c.status, 200);
+    const inv = await A('/api/team/invite', { method: 'POST' }); assert.ok(inv.body.token.length > 20);
+    teamInvite = inv.body.token;
+    assert.strictEqual((await anon('/api/invite?token=' + teamInvite)).body.team, 'Babi Life');
+    assert.strictEqual((await anon('/api/invite?token=' + 'x'.repeat(30))).status, 404);
+    assert.strictEqual((await T1('/api/signup', { method: 'POST', body: { email: 'ama@example.com', password: 'password123', name: 'Ama', invite: 'y'.repeat(30) } })).status, 403);
+    const j = await T1('/api/signup', { method: 'POST', body: { email: 'ama@example.com', password: 'password123', name: 'Ama', invite: teamInvite } });
+    assert.strictEqual(j.status, 200); amaId = j.body.user.id;
+    const j2 = await T2('/api/signup', { method: 'POST', body: { email: 'kofi@example.com', password: 'password123', name: 'Kofi', invite: teamInvite } });
+    kofiId = j2.body.user.id;
+    const tm = await T1('/api/team'); assert.strictEqual(tm.body.team.name, 'Babi Life'); assert.strictEqual(tm.body.members.length, 3);
+    assert.strictEqual((await T1('/api/team/invite', { method: 'POST' })).status, 403); // only the owner invites
+    assert.strictEqual((await B('/api/chat/channels')).status, 403); // not in the team
+  });
+  await t('team: channel messages, unread counts, private direct messages', async () => {
+    const chs = (await A('/api/chat/channels')).body.channels; general = chs.find((c) => c.name === 'general');
+    assert.ok(general);
+    const s = await T1('/api/chat/send', { method: 'POST', body: { ch: general.id, body: 'Hello team, call at 10? @Charles' } });
+    assert.strictEqual(s.status, 200);
+    assert.strictEqual((await A('/api/chat/channels')).body.channels.find((c) => c.id === general.id).unread, 1);
+    const msgs = (await A('/api/chat/messages?ch=' + general.id)).body.messages;
+    assert.strictEqual(msgs[msgs.length - 1].body, 'Hello team, call at 10? @Charles');
+    await A('/api/chat/read', { method: 'POST', body: { ch: general.id, id: msgs[msgs.length - 1].id } });
+    assert.strictEqual((await A('/api/chat/channels')).body.channels.find((c) => c.id === general.id).unread, 0);
+    const dm = (await A('/api/chat/channels', { method: 'POST', body: { kind: 'dm', members: [amaId] } })).body.channel;
+    const dm2 = (await T1('/api/chat/channels', { method: 'POST', body: { kind: 'dm', members: [aUser.id] } })).body.channel;
+    assert.strictEqual(dm.id, dm2.id); // the same conversation from both sides
+    dmId = dm.id;
+    await A('/api/chat/send', { method: 'POST', body: { ch: dm.id, body: 'Private: the budget' } });
+    assert.strictEqual((await T2('/api/chat/messages?ch=' + dm.id)).status, 404);
+    assert.ok(!(await T2('/api/chat/channels')).body.channels.some((c) => c.id === dm.id));
+    assert.strictEqual((await T2('/api/chat/send', { method: 'POST', body: { ch: dm.id, body: 'sneak' } })).status, 404);
+    assert.strictEqual((await T2('/api/chat/delete', { method: 'POST', body: { id: msgs[msgs.length - 1].id } })).status, 404); // not her message
+  });
+  await t('team: files and 30-second voice notes, served safely, only to the right people', async () => {
+    const up = await T1('/api/files', { method: 'POST', raw: Buffer.from('<script>alert(1)</script>'), headers: { 'Content-Type': 'text/html', 'X-File-Name': encodeURIComponent('plan.html') } });
+    assert.strictEqual(up.status, 200);
+    await T1('/api/chat/send', { method: 'POST', body: { ch: dmId, file: up.body.file.id } });
+    const dl = await A('/api/files/' + up.body.file.id);
+    assert.strictEqual(dl.status, 200); assert.strictEqual(dl.headers.get('content-type'), 'application/octet-stream');
+    assert.match(dl.headers.get('content-disposition'), /^attachment/); assert.match(dl.headers.get('content-security-policy'), /sandbox/);
+    assert.strictEqual((await T2('/api/files/' + up.body.file.id)).status, 404); // Kofi isn't in that conversation
+    const long = await T1('/api/files', { method: 'POST', raw: Buffer.alloc(1000), headers: { 'Content-Type': 'audio/mp4', 'X-Voice': '1', 'X-Duration': '45' } });
+    assert.strictEqual(long.status, 400);
+    const v = await T1('/api/files', { method: 'POST', raw: Buffer.alloc(5000, 1), headers: { 'Content-Type': 'audio/mp4', 'X-Voice': '1', 'X-Duration': '12.3' } });
+    assert.strictEqual(v.body.file.dur, 12.3);
+    await T1('/api/chat/send', { method: 'POST', body: { ch: general.id, file: v.body.file.id } });
+    const part = await T2('/api/files/' + v.body.file.id, { headers: { Range: 'bytes=0-99' } });
+    assert.strictEqual(part.status, 206); assert.strictEqual(part.headers.get('content-range'), 'bytes 0-99/5000'); assert.strictEqual(part.headers.get('content-type'), 'audio/mp4');
+    const big = await T1('/api/files', { method: 'POST', raw: Buffer.alloc(11 * 1024 * 1024), headers: { 'Content-Type': 'application/pdf' } });
+    assert.strictEqual(big.status, 413);
+    assert.strictEqual((await A('/api/chat/files?ch=' + dmId)).body.files.length, 1);
+  });
+  await t('team: shared projects and tasks sync to members only, never into personal data', async () => {
+    const ops = [{ t: 'set', c: 'projects', id: 'tp1', data: { id: 'tp1', name: 'Launch', team: true } },
+      { t: 'set', c: 'tasks', id: 'tt1', data: { id: 'tt1', title: 'Record the promo', proj: 'tp1', team: true, status: 'open', who: amaId, due: '2026-12-14', time: '10:00' } }];
+    assert.strictEqual((await A('/api/team/ops', { method: 'POST', body: { ops } })).status, 200);
+    const s = (await T1('/api/team/sync?since=0')).body.rows;
+    assert.ok(s.some((r) => r.id === 'tt1' && r.data.who === amaId));
+    assert.ok(!(await T1('/api/sync?since=0')).body.rows.some((r) => r.id === 'tt1'));
+    assert.strictEqual((await B('/api/team/sync?since=0')).status, 403);
+  });
+  await t('team: removing someone cuts their access at once', async () => {
+    assert.strictEqual((await T1('/api/team/remove', { method: 'POST', body: { user: kofiId } })).status, 403); // only the owner
+    assert.strictEqual((await A('/api/team/remove', { method: 'POST', body: { user: kofiId } })).status, 200);
+    assert.strictEqual((await T2('/api/chat/channels')).status, 403);
+    assert.strictEqual((await T2('/api/team/sync?since=0')).status, 403);
   });
   await t('sign out ends the session', async () => {
     assert.strictEqual((await A('/api/logout', { method: 'POST' })).status, 200);

@@ -7,7 +7,20 @@
    - changes from your other devices arrive live (server-sent events), and again whenever you return to the app. */
 (function () {
   'use strict';
-  var TABLES = ['tasks', 'projects', 'meta', 'notes'];
+  var TABLES0 = ['tasks', 'projects', 'meta', 'notes'];
+
+  /* One live connection per device, shared: personal changes ('change'), team changes ('team') and chat ('chat'). */
+  var es = null, handlers = {};
+  function on(name, fn) {
+    (handlers[name] = handlers[name] || []).push(fn);
+    if (!window.EventSource) return;
+    if (!es) {
+      es = new EventSource('api/events');
+      es.onopen = function () { (handlers.open || []).forEach(function (f) { f(); }); };
+    }
+    if (name !== 'open' && handlers[name].length === 1) es.addEventListener(name, function (ev) { var d = null; try { d = JSON.parse(ev.data); } catch (e) {} (handlers[name] || []).forEach(function (f) { f(d); }); });
+  }
+  function closeLive() { if (es) es.close(); es = null; handlers = {}; }
 
   async function api(path, opt) {
     opt = opt || {};
@@ -20,10 +33,13 @@
     return body;
   }
 
-  function makeDb(uid, onStatus, onAuthLost) {
-    var ck = 'daybook-cache-' + uid, qk = 'daybook-queue-' + uid, rk = 'daybook-rev-' + uid;
-    var cache = { tasks: {}, projects: {}, meta: {}, notes: {} }, queue = [], rev = 0, seq = 0, loaded = false;
-    var subs = { tasks: [], projects: [], meta: [], notes: [] }, lastErr = null, flushing = false, loading = false, again = false;
+  function makeDb(uid, onStatus, onAuthLost, opts) {
+    opts = opts || {};
+    var TABLES = opts.tables || TABLES0, base = opts.base || 'api/', tag = opts.key || '', event = opts.event || 'change';
+    var ck = 'daybook-' + tag + 'cache-' + uid, qk = 'daybook-' + tag + 'queue-' + uid, rk = 'daybook-' + tag + 'rev-' + uid;
+    var cache = {}, subs = {}, queue = [], rev = 0, seq = 0, loaded = false;
+    TABLES.forEach(function (t) { cache[t] = {}; subs[t] = []; });
+    var lastErr = null, flushing = false, loading = false, again = false, dead = false;
     try { var c0 = JSON.parse(localStorage.getItem(ck) || '{}'); TABLES.forEach(function (t) { if (c0[t]) cache[t] = c0[t]; }); } catch (e) {}
     try { queue = JSON.parse(localStorage.getItem(qk) || '[]'); } catch (e) {}
     try { rev = Number(localStorage.getItem(rk) || 0) || 0; } catch (e) {}
@@ -36,7 +52,7 @@
     }
     function emit(t) { subs[t].forEach(function (cb) { try { cb(snap(t)); } catch (e) { console.error(e); } }); }
     function pending() { var s = {}; queue.forEach(function (o) { s[o.c + '/' + o.id] = 1; }); return s; }
-    function lost(e) { if (e && e.status === 401) { if (onAuthLost) onAuthLost(); return true; } return false; }
+    function lost(e) { if (e && (e.status === 401 || (opts.base && e.status === 403))) { if (onAuthLost) onAuthLost(e); return true; } return false; }
 
     async function flush() {
       if (flushing) return;
@@ -46,7 +62,7 @@
           var batch = queue.slice(0, 200), sent = {};
           batch.forEach(function (o) { sent[o.s] = 1; });
           try {
-            await api('api/ops', { method: 'POST', body: JSON.stringify({ ops: batch.map(function (o) { return { t: o.t, c: o.c, id: o.id, data: o.data }; }) }) });
+            await api(base + 'ops', { method: 'POST', body: JSON.stringify({ ops: batch.map(function (o) { return { t: o.t, c: o.c, id: o.id, data: o.data }; }) }) });
             queue = queue.filter(function (o) { return !sent[o.s]; });
             lastErr = null; persist();
           } catch (e) { lastErr = e.message; lost(e); break; }
@@ -60,7 +76,7 @@
       try {
         var more = true, changed = {};
         while (more) {
-          var res = await api('api/sync?since=' + rev);
+          var res = await api(base + 'sync?since=' + rev);
           var pend = pending();
           res.rows.forEach(function (r) {
             if (!cache[r.c] || pend[r.c + '/' + r.id]) return;
@@ -80,18 +96,12 @@
 
     function refresh() { return flush().then(load); }
 
-    var es = null;
-    function listen() {
-      if (!window.EventSource || es) return;
-      es = new EventSource('api/events');
-      es.addEventListener('change', function () { load(); });
-      es.onopen = function () { load(); };
-    }
-    listen();
-    addEventListener('online', refresh);
-    document.addEventListener('visibilitychange', function () { if (!document.hidden) refresh(); });
-    setInterval(function () { if (queue.length) flush(); }, 30000);
-    setInterval(load, 5 * 60000);
+    on(event, function () { if (!dead) load(); });
+    on('open', function () { if (!dead) load(); });
+    addEventListener('online', function () { if (!dead) refresh(); });
+    document.addEventListener('visibilitychange', function () { if (!document.hidden && !dead) refresh(); });
+    setInterval(function () { if (queue.length && !dead) flush(); }, 30000);
+    setInterval(function () { if (!dead) load(); }, 5 * 60000);
     refresh();
 
     function write(t, id, op) {
@@ -113,9 +123,9 @@
       pending: function () { return queue.length; },
       isLoaded: function () { return loaded; },
       refresh: refresh,
-      close: function () { if (es) es.close(); }
+      close: function () { dead = true; }
     };
   }
 
-  window.DaybookStore = { makeDb: makeDb, api: api };
+  window.DaybookStore = { makeDb: makeDb, api: api, on: on, closeLive: closeLive };
 })();

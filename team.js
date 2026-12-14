@@ -16,7 +16,8 @@ const SCHEMA = `
   alter table users add column if not exists name text not null default '';
   create table if not exists teams (id uuid primary key default gen_random_uuid(), name text not null, created_at timestamptz not null default now());
   create table if not exists team_members (team_id uuid not null references teams(id) on delete cascade, user_id uuid not null references users(id) on delete cascade, role text not null default 'member', joined_at timestamptz not null default now(), primary key (team_id, user_id));
-  create unique index if not exists team_members_one on team_members (user_id);
+  drop index if exists team_members_one;
+  create index if not exists team_members_user on team_members (user_id);
   create table if not exists invites (token_hash text primary key, team_id uuid not null references teams(id) on delete cascade, created_by uuid, expires_at timestamptz not null, uses_left int not null default 20);
   create table if not exists channels (id uuid primary key default gen_random_uuid(), team_id uuid not null references teams(id) on delete cascade, kind text not null, name text not null default '', topic text not null default '', proj text not null default '', created_by uuid, created_at timestamptz not null default now(), archived boolean not null default false, dm_key text unique);
   create table if not exists channel_members (channel_id uuid not null references channels(id) on delete cascade, user_id uuid not null references users(id) on delete cascade, last_read bigint not null default 0, primary key (channel_id, user_id));
@@ -28,7 +29,14 @@ const SCHEMA = `
 `;
 
 module.exports = function makeTeam({ q, pool, readJson, send, emit, pushTo }) {
-  const myTeam = async (uid) => (await q('select t.id, t.name, m.role from team_members m join teams t on t.id = m.team_id where m.user_id = $1', [uid])).rows[0] || null;
+  // Several teams per person. A request names its team (/api/t/<team>/…); without one, the first team joined is used.
+  const teamsOf = async (uid) => (await q('select t.id, t.name, m.role from team_members m join teams t on t.id = m.team_id where m.user_id = $1 order by m.joined_at, t.id', [uid])).rows;
+  const teamFor = async (uid, tid) => (tid
+    ? (await q('select t.id, t.name, m.role from team_members m join teams t on t.id = m.team_id where m.user_id = $1 and m.team_id = $2', [uid, tid])).rows[0]
+    : (await teamsOf(uid))[0]) || null;
+  const isMember = async (tid, uid) => (await q('select 1 from team_members where team_id = $1 and user_id = $2', [tid, uid])).rows.length > 0;
+  // For now only the person who runs this Daybook (the first account) creates teams.
+  const canCreate = async (uid) => ((await q('select id from users order by created_at, id limit 1')).rows[0] || {}).id === uid;
   const memberIds = async (tid) => (await q('select user_id from team_members where team_id = $1', [tid])).rows.map((r) => r.user_id);
   const members = async (tid) => (await q(`select u.id, u.name, u.email, m.role from team_members m join users u on u.id = m.user_id
     where m.team_id = $1 order by m.joined_at`, [tid])).rows;
@@ -55,10 +63,10 @@ module.exports = function makeTeam({ q, pool, readJson, send, emit, pushTo }) {
   async function join(token, uid) {
     const inv = await inviteTeam(token);
     if (!inv) return null;
-    if (await myTeam(uid)) return 'already';
+    if (await isMember(inv.team_id, uid)) return 'already';
     await q('update invites set uses_left = uses_left - 1 where token_hash = $1', [sha(token)]);
     await q("insert into team_members (team_id, user_id, role) values ($1, $2, 'member') on conflict do nothing", [inv.team_id, uid]);
-    for (const u of await memberIds(inv.team_id)) emit(u, 'chat', { team: 1 });
+    for (const u of await memberIds(inv.team_id)) emit(u, 'chat', { teams: 1, team: inv.team_id });
     return inv;
   }
 
@@ -73,7 +81,7 @@ module.exports = function makeTeam({ q, pool, readJson, send, emit, pushTo }) {
 
   async function notifyMessage(ch, sender, msg, fileKind) {
     const ids = (await audience(ch)).filter((u) => u !== sender.id);
-    for (const u of ids) emit(u, 'chat', { ch: ch.id, id: msg.id });
+    for (const u of ids) emit(u, 'chat', { team: ch.team_id, ch: ch.id, id: msg.id });
     // Push: everyone in a direct or group conversation; in channels, only people @mentioned (or @all).
     let to = ids;
     if (ch.kind === 'channel') {
@@ -86,7 +94,7 @@ module.exports = function makeTeam({ q, pool, readJson, send, emit, pushTo }) {
     if (!to.length) return;
     const where = ch.kind === 'channel' ? ` · #${ch.name}` : ch.kind === 'group' ? ` · ${ch.name}` : '';
     const body = msg.body ? msg.body.slice(0, 180) : fileKind === 'voice' ? '🎤 Voice note' : '📎 File';
-    pushTo(to, { title: (sender.name || sender.email.split('@')[0]) + where, body, tag: 'chat-' + ch.id, url: './#team/' + ch.id }).catch((e) => console.error('chat push', e.message));
+    pushTo(to, { title: (sender.name || sender.email.split('@')[0]) + where, body, tag: 'chat-' + ch.id, url: './#team/' + ch.team_id + '/' + ch.id }).catch((e) => console.error('chat push', e.message));
   }
 
   const msgSql = `select m.id, m.user_id as "by", m.body, m.meta, m.created_at as at, m.edited_at as edited, m.deleted,
@@ -94,8 +102,33 @@ module.exports = function makeTeam({ q, pool, readJson, send, emit, pushTo }) {
   const shape = (r) => ({ id: Number(r.id), by: r.by, body: r.deleted ? '' : r.body, meta: r.deleted ? null : r.meta, at: r.at, edited: !!r.edited, deleted: r.deleted,
     file: r.fid && !r.deleted ? { id: r.fid, name: r.fname, mime: r.mime, size: r.size, dur: r.dur } : null });
 
+  async function serveFile(req, res, id, user) {
+    const f = (await q(`select f.id, f.name, f.mime, f.size, f.channel_id, f.team_id, f.data from files f
+      where f.id = $1 and f.team_id in (select team_id from team_members where user_id = $2)`, [id, user.id])).rows[0];
+    if (!f || (f.channel_id && !(await channel(user.id, f.team_id, f.channel_id)))) return send(res, 404, { error: 'File not found' });
+    const inline = INLINE.test(f.mime);
+    const headers = {
+      'Content-Type': inline ? f.mime : 'application/octet-stream', 'Accept-Ranges': 'bytes', 'Cache-Control': 'private, max-age=86400',
+      'Content-Disposition': `${inline ? 'inline' : 'attachment'}; filename*=UTF-8''${encodeURIComponent(f.name)}`,
+      'Content-Security-Policy': "sandbox; default-src 'none'; img-src 'self'; media-src 'self'", 'X-Content-Type-Options': 'nosniff',
+    };
+    const range = /^bytes=(\d*)-(\d*)$/.exec(String(req.headers.range || ''));
+    if (range && (range[1] || range[2])) {
+      let start = range[1] ? Number(range[1]) : f.data.length - Number(range[2]);
+      let end = range[1] && range[2] ? Number(range[2]) : f.data.length - 1;
+      start = Math.max(0, start); end = Math.min(end, f.data.length - 1);
+      if (start > end) { res.writeHead(416, { 'Content-Range': `bytes */${f.data.length}` }); res.end(); return; }
+      res.writeHead(206, { ...headers, 'Content-Range': `bytes ${start}-${end}/${f.data.length}`, 'Content-Length': end - start + 1 });
+      res.end(f.data.subarray(start, end + 1)); return;
+    }
+    res.writeHead(200, { ...headers, 'Content-Length': f.data.length });
+    res.end(f.data);
+  }
+
   async function handle(req, res, url, user) {
-    const p = url.pathname;
+    let p = url.pathname, tsel = null;
+    const tp = p.match(/^\/api\/t\/([0-9a-f-]{36})(\/.*)$/i);
+    if (tp) { tsel = tp[1].toLowerCase(); p = '/api' + tp[2]; }
     if (p === '/api/invite' && req.method === 'GET') {
       const inv = await inviteTeam(url.searchParams.get('token') || '');
       return send(res, inv ? 200 : 404, inv ? { team: inv.name } : { error: 'This invitation has expired or was used up. Ask for a new link.' }), true;
@@ -107,15 +140,29 @@ module.exports = function makeTeam({ q, pool, readJson, send, emit, pushTo }) {
       await q('update users set name = $1 where id = $2', [name, user.id]);
       return send(res, 200, { ok: true, name }), true;
     }
-    if (p === '/api/team' && req.method === 'GET') {
-      const t = await myTeam(user.id);
+    if (p === '/api/teams' && req.method === 'GET') {
+      const ts = await teamsOf(user.id), ids = ts.map((t) => t.id);
       const me = (await q('select name from users where id = $1', [user.id])).rows[0];
-      return send(res, 200, { team: t ? { id: t.id, name: t.name } : null, me: { id: user.id, name: me.name, email: user.email, role: t ? t.role : '' }, members: t ? await members(t.id) : [] }), true;
+      const un = ids.length ? (await q(`select c.team_id, coalesce(sum((select count(*) from messages m where m.channel_id = c.id and m.id > coalesce(cm.last_read, 0)
+          and m.user_id is distinct from $1 and not m.deleted)), 0)::int as unread
+        from channels c left join channel_members cm on cm.channel_id = c.id and cm.user_id = $1
+        where c.team_id = any($2::uuid[]) and not c.archived and (c.kind = 'channel' or cm.user_id is not null) group by c.team_id`, [user.id, ids])).rows : [];
+      const ms = ids.length ? (await q(`select tm.team_id, u.id, u.name, u.email, tm.role from team_members tm join users u on u.id = tm.user_id
+        where tm.team_id = any($1::uuid[]) order by tm.joined_at`, [ids])).rows : [];
+      return send(res, 200, { me: { id: user.id, name: me.name, email: user.email }, canCreate: await canCreate(user.id),
+        teams: ts.map((t) => ({ id: t.id, name: t.name, role: t.role, unread: (un.find((x) => x.team_id === t.id) || {}).unread || 0,
+          members: ms.filter((m) => m.team_id === t.id).map((m) => ({ id: m.id, name: m.name, email: m.email, role: m.role })) })) }), true;
+    }
+    if (p === '/api/team' && req.method === 'GET') {
+      const t = await teamFor(user.id, tsel);
+      if (tsel && !t) return send(res, 403, { error: 'You’re not in this team.' }), true;
+      const me = (await q('select name from users where id = $1', [user.id])).rows[0];
+      return send(res, 200, { team: t ? { id: t.id, name: t.name } : null, me: { id: user.id, name: me.name, email: user.email, role: t ? t.role : '' }, members: t ? await members(t.id) : [], canCreate: await canCreate(user.id) }), true;
     }
     if (p === '/api/team' && req.method === 'POST') {
       const b = await readJson(req, 2000); const name = clean(b.name, 60);
       if (!name) return send(res, 400, { error: 'Give your team a name.' }), true;
-      if (await myTeam(user.id)) return send(res, 409, { error: 'You are already in a team.' }), true;
+      if (!(await canCreate(user.id))) return send(res, 403, { error: 'Only the person who runs this Daybook can create teams for now.' }), true;
       const t = (await q('insert into teams (name) values ($1) returning id, name', [name])).rows[0];
       await q("insert into team_members (team_id, user_id, role) values ($1, $2, 'owner')", [t.id, user.id]);
       if (clean(b.me, 60)) await q('update users set name = $1 where id = $2', [clean(b.me, 60), user.id]);
@@ -126,13 +173,16 @@ module.exports = function makeTeam({ q, pool, readJson, send, emit, pushTo }) {
     if (p === '/api/team/join' && req.method === 'POST') {
       const b = await readJson(req, 2000); const r = await join(b.invite, user.id);
       if (!r) return send(res, 404, { error: 'This invitation has expired or was used up. Ask for a new link.' }), true;
-      if (r === 'already') return send(res, 409, { error: 'You are already in a team.' }), true;
-      return send(res, 200, { team: r.name }), true;
+      if (r === 'already') return send(res, 409, { error: 'You are already in this team.' }), true;
+      return send(res, 200, { team: r.name, id: r.team_id }), true;
     }
 
-    const team = await myTeam(user.id);
     if (!p.startsWith('/api/team/') && !p.startsWith('/api/chat/') && !p.startsWith('/api/files')) return false;
-    if (!team) return send(res, 403, { error: 'Join or create a team first.' }), true;
+    // Downloading a file only needs membership of the file's team (and of its conversation), whichever team is open.
+    const fd = p.match(/^\/api\/files\/([0-9a-f-]{36})$/i);
+    if (fd && req.method === 'GET') return serveFile(req, res, fd[1], user), true;
+    const team = await teamFor(user.id, tsel);
+    if (!team) return send(res, 403, { error: tsel ? 'You’re not in this team.' : 'Join or create a team first.' }), true;
     const owner = team.role === 'owner';
 
     if (p === '/api/team/invite' && req.method === 'POST') {
@@ -162,7 +212,7 @@ module.exports = function makeTeam({ q, pool, readJson, send, emit, pushTo }) {
       if (!owner || !isUuid(b.user) || b.user === user.id) return send(res, 403, { error: 'Only the owner can remove someone else.' }), true;
       await q('delete from channel_members where user_id = $1 and channel_id in (select id from channels where team_id = $2)', [b.user, team.id]);
       await q('delete from team_members where team_id = $1 and user_id = $2', [team.id, b.user]);
-      emit(b.user, 'chat', { team: 1 });
+      emit(b.user, 'chat', { teams: 1, team: team.id });
       return send(res, 200, { ok: true }), true;
     }
 
@@ -197,7 +247,7 @@ module.exports = function makeTeam({ q, pool, readJson, send, emit, pushTo }) {
         }
         await c.query('commit');
       } catch (e) { await c.query('rollback'); throw e; } finally { c.release(); }
-      if (rev) for (const u of await memberIds(team.id)) emit(u, 'team', rev);
+      if (rev) for (const u of await memberIds(team.id)) emit(u, 'team', { team: team.id, rev });
       // Tell people when a task is newly assigned to them.
       for (const op of ops) {
         if (op && op.t === 'set' && op.c === 'tasks' && op.data && isUuid(op.data.who) && op.data.who !== user.id && op.data.whoBy === user.id && op.data.whoAt > Date.now() - 60000) {
@@ -316,28 +366,6 @@ module.exports = function makeTeam({ q, pool, readJson, send, emit, pushTo }) {
       const f = (await q('insert into files (team_id, user_id, name, mime, size, dur, data) values ($1,$2,$3,$4,$5,$6,$7) returning id, name, mime, size, dur',
         [team.id, user.id, name || (voice ? 'voice-note' : 'file'), mime, data.length, voice ? Math.round(dur * 10) / 10 : null, data])).rows[0];
       return send(res, 200, { file: f }), true;
-    }
-    const fm = p.match(/^\/api\/files\/([0-9a-f-]{36})$/i);
-    if (fm && req.method === 'GET') {
-      const f = (await q('select id, name, mime, size, channel_id, data from files where id = $1 and team_id = $2', [fm[1], team.id])).rows[0];
-      if (!f || (f.channel_id && !(await channel(user.id, team.id, f.channel_id)))) return send(res, 404, { error: 'File not found' }), true;
-      const inline = INLINE.test(f.mime);
-      const headers = {
-        'Content-Type': inline ? f.mime : 'application/octet-stream', 'Accept-Ranges': 'bytes', 'Cache-Control': 'private, max-age=86400',
-        'Content-Disposition': `${inline ? 'inline' : 'attachment'}; filename*=UTF-8''${encodeURIComponent(f.name)}`,
-        'Content-Security-Policy': "sandbox; default-src 'none'; img-src 'self'; media-src 'self'", 'X-Content-Type-Options': 'nosniff',
-      };
-      const range = /^bytes=(\d*)-(\d*)$/.exec(String(req.headers.range || ''));
-      if (range && (range[1] || range[2])) {
-        let start = range[1] ? Number(range[1]) : f.data.length - Number(range[2]);
-        let end = range[1] && range[2] ? Number(range[2]) : f.data.length - 1;
-        start = Math.max(0, start); end = Math.min(end, f.data.length - 1);
-        if (start > end) { res.writeHead(416, { 'Content-Range': `bytes */${f.data.length}` }); res.end(); return true; }
-        res.writeHead(206, { ...headers, 'Content-Range': `bytes ${start}-${end}/${f.data.length}`, 'Content-Length': end - start + 1 });
-        res.end(f.data.subarray(start, end + 1)); return true;
-      }
-      res.writeHead(200, { ...headers, 'Content-Length': f.data.length });
-      res.end(f.data); return true;
     }
     return false;
   }

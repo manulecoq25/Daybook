@@ -96,7 +96,7 @@
 
     function refresh() { return flush().then(load); }
 
-    on(event, function () { if (!dead) load(); });
+    on(event, function (d) { if (!dead && (!opts.only || opts.only(d))) load(); });
     on('open', function () { if (!dead) load(); });
     addEventListener('online', function () { if (!dead) refresh(); });
     document.addEventListener('visibilitychange', function () { if (!document.hidden && !dead) refresh(); });

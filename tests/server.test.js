@@ -31,8 +31,8 @@ function client(ip) {
   await migrate();
   await new Promise((r) => server.listen(0, r));
   base = 'http://127.0.0.1:' + server.address().port;
-  const A = client('10.0.0.1'), B = client('10.0.0.2'), anon = client('10.0.0.3'), T1 = client('10.0.0.4'), T2 = client('10.0.0.5');
-  let aUser, teamInvite, amaId, kofiId, general, dmId;
+  const A = client('10.0.0.1'), B = client('10.0.0.2'), anon = client('10.0.0.3'), T1 = client('10.0.0.4'), T2 = client('10.0.0.5'), Z = client('10.0.0.6');
+  let aUser, teamInvite, amaId, kofiId, general, dmId, itanvaId, zoeId;
 
   await t('health check answers', async () => { const r = await anon('/healthz'); assert.strictEqual(r.status, 200); });
   await t('new install offers the first account', async () => {
@@ -305,6 +305,48 @@ function client(ip) {
     assert.strictEqual((await A('/api/team/remove', { method: 'POST', body: { user: kofiId } })).status, 200);
     assert.strictEqual((await T2('/api/chat/channels')).status, 403);
     assert.strictEqual((await T2('/api/team/sync?since=0')).status, 403);
+  });
+  await t('several teams: only the person running Daybook creates them; people can be in several', async () => {
+    assert.strictEqual((await T1('/api/team', { method: 'POST', body: { name: 'Sneaky' } })).status, 403); // a member can't create teams
+    const it = await A('/api/team', { method: 'POST', body: { name: 'Itanva' } }); assert.strictEqual(it.status, 200);
+    itanvaId = it.body.team.id;
+    const mine = (await A('/api/teams')).body; assert.deepStrictEqual(mine.teams.map((x) => x.name), ['Babi Life', 'Itanva']); assert.strictEqual(mine.canCreate, true);
+    assert.strictEqual((await T1('/api/teams')).body.canCreate, false);
+    const inv = (await A(`/api/t/${itanvaId}/team/invite`, { method: 'POST' })).body.token;
+    const j = await T1('/api/team/join', { method: 'POST', body: { invite: inv } }); assert.strictEqual(j.status, 200); assert.strictEqual(j.body.id, itanvaId);
+    assert.strictEqual((await T1('/api/team/join', { method: 'POST', body: { invite: inv } })).status, 409);
+    const zs = await Z('/api/signup', { method: 'POST', body: { email: 'zoe@example.com', password: 'password123', name: 'Zoé', invite: inv } });
+    assert.strictEqual(zs.status, 200); zoeId = zs.body.user.id;
+    assert.deepStrictEqual((await T1('/api/teams')).body.teams.map((x) => x.name), ['Babi Life', 'Itanva']);
+    assert.deepStrictEqual((await Z('/api/teams')).body.teams.map((x) => x.name), ['Itanva']);
+    assert.strictEqual((await T1('/api/team')).body.team.name, 'Babi Life'); // old address: first team joined
+    assert.strictEqual((await T1(`/api/t/${itanvaId}/team`)).body.members.length, 3);
+  });
+  await t('several teams: each team’s channels, shared items and files stay inside it', async () => {
+    const babiId = (await A('/api/team')).body.team.id;
+    assert.strictEqual((await Z(`/api/t/${babiId}/chat/channels`)).status, 403);
+    assert.strictEqual((await Z(`/api/t/${babiId}/team/sync?since=0`)).status, 403);
+    assert.strictEqual((await Z(`/api/t/${babiId}/team/invite`, { method: 'POST' })).status, 403);
+    assert.strictEqual((await Z(`/api/chat/messages?ch=${general.id}`)).status, 404);
+    const babiFile = (await A(`/api/chat/messages?ch=${general.id}`)).body.messages.find((m) => m.file);
+    assert.strictEqual((await Z('/api/files/' + babiFile.file.id)).status, 404); // a Babi Life voice note stays in Babi Life
+    assert.strictEqual((await T1('/api/files/' + babiFile.file.id)).status, 200); // still fine for Ama, from any team
+    const itGeneral = (await Z(`/api/t/${itanvaId}/chat/channels`)).body.channels.find((c) => c.name === 'general');
+    assert.ok(!(await Z(`/api/t/${itanvaId}/chat/channels`)).body.channels.some((c) => c.id === general.id));
+    await Z(`/api/t/${itanvaId}/chat/send`, { method: 'POST', body: { ch: itGeneral.id, body: 'Bonjour Itanva' } });
+    assert.strictEqual((await A(`/api/t/${babiId}/chat/send`, { method: 'POST', body: { ch: itGeneral.id, body: 'wrong team' } })).status, 404);
+    const un = (await A('/api/teams')).body.teams; assert.strictEqual(un.find((x) => x.name === 'Itanva').unread, 1);
+    await A(`/api/t/${itanvaId}/team/ops`, { method: 'POST', body: { ops: [{ t: 'set', c: 'tasks', id: 'it1', data: { id: 'it1', title: 'Scan 100 books', team: true, who: zoeId, status: 'open' } }] } });
+    assert.ok((await Z(`/api/t/${itanvaId}/team/sync?since=0`)).body.rows.some((r) => r.id === 'it1'));
+    assert.ok(!(await T1(`/api/t/${babiId}/team/sync?since=0`)).body.rows.some((r) => r.id === 'it1'));
+    assert.ok(!(await A('/api/team/sync?since=0')).body.rows.some((r) => r.id === 'it1')); // old address = first team
+  });
+  await t('several teams: removing someone from one team leaves the others', async () => {
+    assert.strictEqual((await T1(`/api/t/${itanvaId}/team/remove`, { method: 'POST', body: { user: zoeId } })).status, 403);
+    assert.strictEqual((await A(`/api/t/${itanvaId}/team/remove`, { method: 'POST', body: { user: amaId } })).status, 200);
+    assert.deepStrictEqual((await T1('/api/teams')).body.teams.map((x) => x.name), ['Babi Life']);
+    assert.strictEqual((await T1(`/api/t/${itanvaId}/chat/channels`)).status, 403);
+    assert.strictEqual((await T1('/api/chat/channels')).status, 200);
   });
   await t('sign out ends the session', async () => {
     assert.strictEqual((await A('/api/logout', { method: 'POST' })).status, 200);

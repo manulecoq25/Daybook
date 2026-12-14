@@ -509,6 +509,10 @@ dialog h3{font-size:1rem;margin:var(--s5) 0 var(--s2)}
 .dm:hover .dl,.dm:focus-visible .dl{overflow:visible;z-index:2;background:var(--raised);padding:0 4px;border-radius:4px}
 .later{position:absolute;right:0;top:50%;transform:translateY(-50%);font-size:.78rem;font-weight:700;color:var(--text-muted)}
 .rml{display:flex;align-items:center;gap:var(--s2)}.rml .mst{flex:1;margin:var(--s1) 0}.rml.late .mst{border-color:var(--danger)}
+.tsw{display:flex;align-items:center;gap:var(--s2);min-width:0;border:0;background:none;padding:4px var(--s2) 4px 0;color:var(--text);text-align:left}
+.tsw b{font-family:var(--serif);font-weight:400;font-size:1.15rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tsw .num{background:var(--accent);color:var(--on-accent);border-radius:9px;min-width:20px;height:20px;padding:0 6px;font-size:.74rem;display:grid;place-items:center}
+.tsw svg{width:18px;height:18px;flex:none;color:var(--text-muted)}
 .ncols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s5);align-items:start}
 .ncol .sh h2{display:flex;align-items:center;gap:var(--s2)}.ncol .sh h2 svg{width:20px;height:20px;color:var(--text-muted)}
 .ncols .ngrid{grid-template-columns:minmax(0,1fr)}
@@ -542,7 +546,7 @@ dialog h3{font-size:1rem;margin:var(--s5) 0 var(--s2)}
   .tm.has .tml{display:none}.tm:not(.has) .tmc{display:none}
   .tml{position:static;max-height:none;padding:var(--s2)}
   .cvh .back{display:grid}
-  .tmh b{visibility:hidden}
+  .tmh>b{visibility:hidden}
   .hide-sm{display:none}
 }
 @media(max-width:959px){
@@ -624,6 +628,7 @@ dialog.full form{display:flex;flex-direction:column;height:100%;padding:0}
   <div class="f"><label for="p-stage">Contract stage</label><select id="p-stage"></select></div>
   <div class="f"><label for="p-notes">Notes</label><textarea id="p-notes"></textarea></div>
   <label class="chk" id="p-teamw"><input type="checkbox" id="p-team"> <span id="p-teaml">Shared with the team</span></label>
+  <div class="f" id="p-teamsw" hidden><label for="p-teamsel">Team</label><select id="p-teamsel"></select></div>
   <label class="chk"><input type="checkbox" id="p-arch"> Archive (hide from lists)</label>
   <div class="fa"><button class="btn ghost del" type="button" id="p-del">Delete project</button><div><button class="btn" type="button" id="p-x">Cancel</button><button class="btn p" type="submit">Save project</button></div></div>
 </form></dialog>
@@ -872,13 +877,16 @@ function syncUI(){const s=$('#sync');if(!s)return;const off=typeof navigator!=='
 addEventListener('online',syncUI);addEventListener('offline',syncUI);
 async function save(kind,o){o={...o,upd:Date.now()};const m=mapOf(kind);
   // Shared items live in the team store: tasks in a team project, team projects and shared docs.
-  if(m){const prev=m.get(o.id);if(kind==='tasks'&&!o.team&&(P.get(o.proj)||{}).team)o.team=true;if(o.team&&!o.by)o.by=meId();
-    if(o.team&&!tdb){toast(L('Not saved: you’re not in a team.','Non enregistré : vous n’êtes pas dans une équipe.'));return}
-    if(prev&&!!prev.team!==!!o.team){const from=prev.team?tdb:db;if(from)from.doc(kind+'/'+o.id).delete().catch(()=>{})}}
+  if(m){const prev=m.get(o.id);
+    if(kind==='tasks'){const pj=P.get(o.proj);if(pj&&pj.team){o.team=true;o.teamId=pj.teamId}}
+    if(o.team&&!o.teamId)o.teamId=(prev&&prev.team&&prev.teamId)||curTeam;
+    if(o.team&&!o.by)o.by=meId();
+    if(o.team&&!storeOf(o)){toast(L('Not saved: you’re not in that team.','Non enregistré : vous n’êtes pas dans cette équipe.'));return}
+    if(prev&&(!!prev.team!==!!o.team||(prev.team&&prev.teamId!==o.teamId))){const from=storeOf(prev);if(from)from.doc(kind+'/'+o.id).delete().catch(()=>{})}}
   if(m)m.set(o.id,o);else M[o.id]=o;render();
-  const store=o.team?tdb:db;
+  const store=storeOf(o);
   if(store){pend++;syncUI();try{await store.doc(kind+'/'+o.id).set(o)}catch(e){toast(L('Not saved: ','Non enregistré : ')+(e&&e.message||L('connection problem','problème de connexion')))}finally{pend--;syncUI()}}else lsSave()}
-async function del(kind,id){const m=mapOf(kind),it=m.get(id),store=it&&it.team?tdb:db;m.delete(id);render();
+async function del(kind,id){const m=mapOf(kind),it=m.get(id),store=storeOf(it);m.delete(id);render();
   if(store){pend++;syncUI();try{await store.doc(kind+'/'+id).delete()}catch(e){toast(L('Not deleted: ','Non supprimé : ')+(e&&e.message||L('connection problem','problème de connexion')))}finally{pend--;syncUI()}}else lsSave()}
 
 /* ---------- toast + undo ---------- */
@@ -1042,7 +1050,7 @@ function projStats(p){const ts=everyT().filter(t=>t.proj===p.id),o=ts.filter(t=>
 function stepper(p){const i=STAGES.findIndex(s=>s[0]===p.stage);return `<div class="stg" aria-hidden="true">${STAGES.map((s,j)=>`<i class="${j<i?'f':j===i?(p.stage==='signed'?'f':'c'):''}"></i>`).join('')}</div>`}
 function prow(p){const s=projStats(p);
   const sub=s.od?`<span class="late">${s.od} ${L('late','en retard')}</span>${s.next?L(', next: ',', ensuite : ')+esc(s.next.title):''}`:(s.next?L('Next: ','Ensuite : ')+esc(s.next.title):(s.o.length?L('Waiting on others','En attente des autres'):`<span class="late">${L('No next step','Pas d’étape suivante')}</span>`));
-  return `<li><button class="prow" data-act="proj" data-pid="${esc(p.id)}" style="--c:${col(p.color)}"><span class="dot"></span><span class="pm"><b>${esc(p.name)}${p.team?` <span class="tg">${L('Team','Équipe')}</span>`:''}</b><span>${sub}</span></span><span class="ps"><span class="num">${s.o.length} ${L('open',plural(s.o.length,'ouverte','ouvertes'))}</span><span class="pbar" aria-hidden="true"><i style="width:${s.pct}%"></i></span></span></button></li>`}
+  return `<li><button class="prow" data-act="proj" data-pid="${esc(p.id)}" style="--c:${col(p.color)}"><span class="dot"></span><span class="pm"><b>${esc(p.name)}${p.team?` <span class="tg">${esc(TEAMS.length>1?teamName(p.teamId):L('Team','Équipe'))}</span>`:''}</b><span>${sub}</span></span><span class="ps"><span class="num">${s.o.length} ${L('open',plural(s.o.length,'ouverte','ouvertes'))}</span><span class="pbar" aria-hidden="true"><i style="width:${s.pct}%"></i></span></span></button></li>`}
 function vProjects(){
   if(openProj&&P.get(openProj))return vProject(P.get(openProj));
   const ps=[...P.values()].filter(p=>!p.arch).sort((a,b)=>{const x=projStats(a),y=projStats(b);return (y.od-x.od)||(y.o.length-x.o.length)||a.name.localeCompare(b.name)});
@@ -1062,7 +1070,7 @@ function vProject(p){
   const si=STAGES.findIndex(s=>s[0]===p.stage),s=projStats(p),tag='#'+(p.name.split(/\s+/)[0]||''),ns=[...N.values()].filter(n=>n.proj===p.id).sort((a,b)=>(b.upd||0)-(a.upd||0));
   const md=p.mdate?diff(p.mdate,today()):null;
   return `<div class="vh"><button class="btn sm ghost" data-act="back">${icon('left')} ${L('Projects','Projets')}</button><span class="grow"></span><button class="btn sm" data-act="editProj" data-pid="${esc(p.id)}">${icon('edit')} ${L('Edit','Modifier')}</button></div>
-  <div class="phead" style="--c:${col(p.color)}"><h2><span class="dot"></span>${esc(p.name)}</h2>${p.team&&inTeam()?`<p class="mu" style="margin:var(--s1) 0 0">${L('Shared with ','Partagé avec ')}${esc(TM.team.name)}</p>`:''}
+  <div class="phead" style="--c:${col(p.color)}"><h2><span class="dot"></span>${esc(p.name)}</h2>${p.team&&teamName(p.teamId)?`<p class="mu" style="margin:var(--s1) 0 0">${L('Shared with ','Partagé avec ')}${esc(teamName(p.teamId))}</p>`:''}
    ${(()=>{const nx=sortMiles(milesOf(p)).find(m=>!m.done);return nx?`<p class="mu" style="margin:var(--s2) 0 0">${L('Next milestone:','Prochaine étape clé :')} <b style="color:var(--text)">${esc(nx.title)}</b>${nx.date?`, ${esc(fmt(nx.date))} (${diff(nx.date,today())<0?`<span class="late">${L(`${-diff(nx.date,today())} days late`,`${-diff(nx.date,today())} j de retard`)}</span>`:L('in '+diff(nx.date,today())+' days','dans '+diff(nx.date,today())+' jours')})`:''}</p>`:''})()}
    ${si>=0?`<div class="row"><span class="mu">${L('Contract:','Contrat :')} ${esc(stageName(si))}</span>${stepper(p)}</div>`:''}
    <div class="row"><span class="mu num">${s.d} ${L('of','sur')} ${s.d+s.o.length} ${L('done','faites')}</span><div class="bar"><i style="width:${s.pct}%;background:var(--c)"></i></div></div>
@@ -1108,7 +1116,7 @@ function noteTitle(n){if(n.title)return n.title;const l=(n.body||'').trim().spli
 function ncard(n){const k=KIND[n.kind]||KIND.note,p=P.get(n.proj),tg=noteTags(n);
   const body=(n.title?n.body:(n.body||'').trim().split('\n').slice(1).join('\n'))||'';
   const when=n.kind==='journal'&&n.day?fmt(n.day):rel(iso(new Date(n.upd||n.created||Date.now())));
-  return `<button class="ncard" data-act="openNote" data-nid="${esc(n.id)}"><span class="nk">${icon(n.team?'team':k[1])}${n.team?L('Team doc','Doc d’équipe'):kindName(n.kind)}${n.pinned?` ${icon('pin')}<span class="sr">${L('Pinned','Épinglée')}</span>`:''}</span><b>${esc(noteTitle(n))}</b>${body.trim()?`<span class="snip">${esc(body.trim().slice(0,400))}</span>`:''}<span class="nmeta">${esc(when)}${p?`, <span class="sq" style="--c:${col(p.color)}"></span>${esc(p.name)}`:''}${tg.length?', '+tg.slice(0,3).map(t=>'#'+esc(t)).join(' '):''}</span></button>`}
+  return `<button class="ncard" data-act="openNote" data-nid="${esc(n.id)}"><span class="nk">${icon(n.team?'team':k[1])}${n.team?(TEAMS.length>1&&teamName(n.teamId)?esc(teamName(n.teamId)):L('Team doc','Doc d’équipe')):kindName(n.kind)}${n.pinned?` ${icon('pin')}<span class="sr">${L('Pinned','Épinglée')}</span>`:''}</span><b>${esc(noteTitle(n))}</b>${body.trim()?`<span class="snip">${esc(body.trim().slice(0,400))}</span>`:''}<span class="nmeta">${esc(when)}${p?`, <span class="sq" style="--c:${col(p.color)}"></span>${esc(p.name)}`:''}${tg.length?', '+tg.slice(0,3).map(t=>'#'+esc(t)).join(' '):''}</span></button>`}
 const notesTab=()=>!narrow()?(noteFilter==='team'?'team':'all'):(noteFilter==='all'?'journal':noteFilter);
 function vNotes(){
   const ns=[...N.values()];
@@ -1345,8 +1353,8 @@ function openEd(id){const t=T.get(id);if(!t)return;editId=id;
   $('#e-more').open=!!(t.rec||t.wait||t.notes||t.rem);recUI();whoUI(t.who||'');mileUI(t.mile||'');$('#ed').showModal()}
 function mileUI(sel){const p=P.get($('#e-proj').value),ms=sortMiles(milesOf(p)).filter(m=>!m.done||m.id===sel);$('#e-milew').hidden=!ms.length;
   if(ms.length)$('#e-mile').innerHTML=`<option value="">${L('No milestone','Aucune étape')}</option>`+ms.map(m=>`<option value="${esc(m.id)}" ${m.id===sel?'selected':''}>${esc(m.title)}${m.date?' · '+esc(fmt(m.date)):''}</option>`).join('')}
-function whoUI(sel){const pj=P.get($('#e-proj').value),t=T.get(editId),on=inTeam()&&!!((pj&&pj.team)||(t&&t.team&&!$('#e-proj').value));$('#e-whow').hidden=!on;
-  if(on)$('#e-who').innerHTML=whoOpts(sel!=null?sel:($('#e-who').value||meId()))}
+function whoUI(sel){const pj=P.get($('#e-proj').value),t=T.get(editId),on=TEAMS.length>0&&!!((pj&&pj.team)||(t&&t.team&&!$('#e-proj').value));$('#e-whow').hidden=!on;
+  if(on)$('#e-who').innerHTML=whoOpts(sel!=null?sel:($('#e-who').value||meId()),(pj&&pj.team?pj.teamId:t&&t.teamId))}
 $('#e-proj').addEventListener('change',()=>{whoUI(null);mileUI('')});
 $('#edf').addEventListener('submit',e=>{e.preventDefault();const t=T.get(editId);if(!t)return;const prev={...t};
   const nv=$('#e-step-new').value.trim();if(nv)edSteps.push({t:nv,d:false});
@@ -1381,7 +1389,7 @@ function loadEditor(n,st){editNote={...n};curSlot=slotOf(editNote);
 function switchSlot(k){if(k===curSlot||!editNote)return;micStop();clearTimeout(ntTimer);ntSave();stash();const sl=SLOTS[k];
   if(sl){const fresh=N.get(sl.note.id);loadEditor(fresh&&(fresh.upd||0)>(sl.note.upd||0)?{...fresh}:sl.note,sl)}
   else if(k==='journal')journalToday();else openNote(null,{kind:k})}
-function ntMeta(){const n=editNote;$('#nt-meta').textContent=(n.team&&inTeam()?L('Shared with ','Partagé avec ')+TM.team.name+(n.by&&n.by!==meId()?L(', by ',', par ')+memberName(n.by):'')+'. ':'')+(n.kind==='journal'&&n.day?fmt(n.day):'')+(n.upd?(n.kind==='journal'&&n.day?', ':'')+L('Saved ','Enregistrée à ')+hm(n.upd):'')}
+function ntMeta(){const n=editNote;$('#nt-meta').textContent=(n.team&&teamName(n.teamId||curTeam)?L('Shared with ','Partagé avec ')+teamName(n.teamId||curTeam)+(n.by&&n.by!==meId()?L(', by ',', par ')+memberName(n.by):'')+'. ':'')+(n.kind==='journal'&&n.day?fmt(n.day):'')+(n.upd?(n.kind==='journal'&&n.day?', ':'')+L('Saved ','Enregistrée à ')+hm(n.upd):'')}
 function openNote(id,opts={}){
   if($('#nt').open&&editNote){micStop();clearTimeout(ntTimer);ntSave();stash()}
   const n=id&&N.get(id);
@@ -1470,14 +1478,16 @@ function langStatic(){
   dowBox.innerHTML=[1,2,3,4,5,6,0].map(i=>`<label><input type="checkbox" value="${i}" id="e-dow-${i}">${DN[i]}</label>`).join('');
 }
 function openPd(id,teamNew){editPid=id;const p=id?P.get(id):{name:'',color:nextColor(),team:!!teamNew};
-  $('#p-teamw').hidden=!inTeam();$('#p-team').checked=!!p.team;$('#p-team').disabled=!!(id&&p.team);if(inTeam())$('#p-teaml').textContent=L('Shared with ','Partagé avec ')+TM.team.name;
+  $('#p-teamw').hidden=!TEAMS.length;$('#p-team').checked=!!p.team;$('#p-team').disabled=!!(id&&p.team);
+  const tsel=p.team?(p.teamId||curTeam):curTeam;$('#p-teamsel').innerHTML=TEAMS.map(t=>`<option value="${esc(t.id)}" ${t.id===tsel?'selected':''}>${esc(t.name)}</option>`).join('');
+  const tui=()=>{const one=TEAMS.length<2;$('#p-teamsw').hidden=one||!$('#p-team').checked||!!(id&&p.team);$('#p-teaml').textContent=one&&TEAMS[0]?L('Shared with ','Partagé avec ')+TEAMS[0].name:(id&&p.team?L('Shared with ','Partagé avec ')+teamName(p.teamId):L('Shared with a team','Partagé avec une équipe'))};tui();$('#p-team').onchange=tui;
   $('#pd-h').textContent=id?L('Edit project','Modifier le projet'):L('New project','Nouveau projet');$('#p-name').value=p.name||'';
   const r=[...document.querySelectorAll('#p-col input')];r.forEach(x=>x.checked=x.value===p.color);if(!r.some(x=>x.checked))r[0].checked=true;
   $('#p-milew').hidden=Array.isArray(p.miles)&&p.miles.length>0;$('#p-mile').value=p.mile||'';$('#p-mdate').value=p.mdate||'';$('#p-stage').value=p.stage||'';$('#p-notes').value=p.notes||'';$('#p-arch').checked=!!p.arch;$('#p-del').hidden=!id;$('#p-del').dataset.arm='';$('#p-del').textContent=L('Delete','Supprimer');$('#pd').showModal()}
 $('#pdf').addEventListener('submit',e=>{e.preventDefault();const base=editPid?P.get(editPid):{id:uid(),created:Date.now()};
-  const share=inTeam()&&$('#p-team').checked&&!base.team;
-  if(share&&editPid)everyT().filter(t=>t.proj===base.id&&!t.team).forEach(t=>save('tasks',t.meet?{...t,team:true,by:meId(),who:'',att:TM.members.map(m=>m.id)}:{...t,team:true,by:meId(),who:meId()}));
-  save('projects',{...base,...(share?{team:true}:{}),name:$('#p-name').value.trim()||L('Untitled','Sans titre'),color:(document.querySelector('#p-col input:checked')||{}).value||COLORS[0],...($('#p-milew').hidden?{}:{mile:$('#p-mile').value.trim(),mdate:$('#p-mdate').value,miles:$('#p-mile').value.trim()?[{...(milesOf(base)[0]||{id:uid(),desc:'',done:false}),title:$('#p-mile').value.trim(),date:$('#p-mdate').value}]:[]}),stage:$('#p-stage').value,notes:$('#p-notes').value,arch:$('#p-arch').checked});$('#pd').close()});
+  const share=TEAMS.length>0&&$('#p-team').checked&&!base.team,shareTo=share?($('#p-teamsel').value||curTeam):null;
+  if(share&&editPid)everyT().filter(t=>t.proj===base.id&&!t.team).forEach(t=>save('tasks',t.meet?{...t,team:true,teamId:shareTo,by:meId(),who:'',att:membersOf(shareTo).map(m=>m.id)}:{...t,team:true,teamId:shareTo,by:meId(),who:meId()}));
+  save('projects',{...base,...(share?{team:true,teamId:shareTo}:{}),name:$('#p-name').value.trim()||L('Untitled','Sans titre'),color:(document.querySelector('#p-col input:checked')||{}).value||COLORS[0],...($('#p-milew').hidden?{}:{mile:$('#p-mile').value.trim(),mdate:$('#p-mdate').value,miles:$('#p-mile').value.trim()?[{...(milesOf(base)[0]||{id:uid(),desc:'',done:false}),title:$('#p-mile').value.trim(),date:$('#p-mdate').value}]:[]}),stage:$('#p-stage').value,notes:$('#p-notes').value,arch:$('#p-arch').checked});$('#pd').close()});
 $('#p-x').addEventListener('click',()=>$('#pd').close());
 $('#p-del').addEventListener('click',()=>{const p=P.get(editPid);if(!p)return;const n=all().filter(t=>t.proj===p.id).length;
   if(n&&$('#p-del').dataset.arm!==p.id){$('#p-del').dataset.arm=p.id;$('#p-del').textContent=L(`Delete? ${n} tasks keep, unassigned`,`Supprimer ? ${n} tâches restent, sans projet`);return}
@@ -1493,7 +1503,7 @@ function teamSettingsUI(){const b=$('#s-team');if(!b)return;
 document.addEventListener('click',e=>{const a=e.target.closest('[data-act=saveName],[data-act=rmMember]');if(!a)return;
   if(a.dataset.act==='saveName'){const name=$('#s-name').value.trim();API('api/me/name',{method:'POST',body:JSON.stringify({name})}).then(()=>{if(TM)TM.me.name=name;user.name=name;lsSet('daybook-user',user);toast(L('Name saved','Nom enregistré'));loadTeam().then(teamSettingsUI)}).catch(err=>toast(err.message))}
   else{if(a.dataset.arm!=='1'){a.dataset.arm='1';a.textContent=L('Remove? Tap again','Retirer ? Touchez encore');return}
-    API('api/team/remove',{method:'POST',body:JSON.stringify({user:a.dataset.uid})}).then(()=>loadTeam().then(teamSettingsUI)).catch(err=>toast(err.message))}});
+    API(tp('team/remove'),{method:'POST',body:JSON.stringify({user:a.dataset.uid})}).then(()=>loadTeam().then(teamSettingsUI)).catch(err=>toast(err.message))}});
 $('#s-x').addEventListener('click',()=>$('#st').close());
 $('#stf').addEventListener('submit',e=>{e.preventDefault();const lang=$('#s-lang').value==='fr'?'fr':'en';lsSet('daybook-lang',lang);
   save('meta',{...S(),id:'settings',defRem:$('#s-def').value,morning:$('#s-morn').value||'08:00',digest:$('#s-dig').value||'off',sound:+$('#s-snd').value,voice:$('#s-voice').value,lang});$('#st').close();toast(L('Settings saved','Réglages enregistrés'))});
@@ -1590,53 +1600,72 @@ document.addEventListener('submit',async e=>{if(e.target.id!=='askf')return;e.pr
 document.addEventListener('click',e=>{const a=e.target.closest('[data-act=askClear],[data-act=coach]');if(!a)return;if(a.dataset.act==='coach')projectAI(a.dataset.pid);else{askRes=null;askDraft='';render()}});
 
 /* ---------- team: shared projects/tasks/docs, channels, messages, files, voice notes ---------- */
-let TM=null,tdb=null,CH=[],chLoaded=false,curCh=null,INVITE=null,inviteName='',recV=null,cvAtt=null,cvBusy=false;
+let TM=null,TEAMS=[],ME=null,canCreateTeam=false,curTeam=lsGet('daybook-team',null),CH=[],chLoaded=false,curCh=null,INVITE=null,inviteName='',recV=null,cvAtt=null,cvBusy=false;
 const MS=new Map(),drafts=new Map();
 const meId=()=>(user&&user.id)||'';
 const inTeam=()=>!!(TM&&TM.team);
-const memberName=id=>{const m=TM&&TM.members.find(x=>x.id===id);return m?(m.name||m.email.split('@')[0]):L('Someone','Quelqu’un')};
+const tdbs=new Map();
+const storeOf=o=>o&&o.team?((tdbs.get(o.teamId||curTeam)||{}).db||null):db;
+const teamById=id=>TEAMS.find(t=>t.id===id);
+const membersOf=id=>(teamById(id||curTeam)||{}).members||[];
+const teamName=id=>(teamById(id)||{}).name||'';
+const tp=(path,tid)=>`api/t/${tid||curTeam}/${path}`;
+const memberName=id=>{for(const t of TEAMS){const m=t.members.find(x=>x.id===id);if(m)return m.name||m.email.split('@')[0]}return L('Someone','Quelqu’un')};
 const initials=s=>String(s||'?').split(/[\s@._-]+/).filter(Boolean).slice(0,2).map(w=>w[0].toUpperCase()).join('')||'?';
 const hashN=s=>{let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))|0;return Math.abs(h)};
 const avatar=(id,cls)=>`<span class="av ${cls||''}" style="--c:${COLORS[hashN(id)%COLORS.length]}" aria-hidden="true">${esc(initials(memberName(id)))}</span>`;
 const chLabel=c=>!c?'':c.kind==='channel'?'#'+c.name:c.kind==='dm'?memberName(c.members.find(x=>x!==meId())||meId()):(c.name||c.members.filter(x=>x!==meId()).map(memberName).join(', '));
 const chFind=id=>CH.find(c=>c.id===id);
-const unreadTotal=()=>CH.reduce((n,c)=>n+(c.id===curCh&&view==='team'&&document.visibilityState==='visible'?0:c.unread||0),0);
-function teamLost(e){if(tdb)tdb.close();tdb=null;TT=new Map();TP=new Map();TN=new Map();merge();if(TM)TM.team=null;CH=[];render()}
-async function loadTeam(){
+const unreadOther=()=>TEAMS.reduce((n,t)=>n+(t.id===curTeam?0:t.unread||0),0);
+const unreadTotal=()=>unreadOther()+CH.reduce((n,c)=>n+(c.id===curCh&&view==='team'&&document.visibilityState==='visible'?0:c.unread||0),0);
+/* Every team you're in syncs its shared projects, tasks and docs, so Today and the calendar gather them all. */
+function mergeTeams(){const t=[],p=[],n=[];for(const [tid,x] of tdbs){for(const [id,v] of x.T)t.push([id,{...v,team:true,teamId:tid}]);for(const [id,v] of x.P)p.push([id,{...v,team:true,teamId:tid}]);for(const [id,v] of x.N)n.push([id,{...v,team:true,teamId:tid}])}
+  TT=new Map(t);TP=new Map(p);TN=new Map(n);merge();render()}
+function openTeamDb(tid){const x={db:null,T:new Map(),P:new Map(),N:new Map()};tdbs.set(tid,x);
+  x.db=window.DaybookStore.makeDb(user.id,syncUI,()=>teamLost(tid),{base:`api/t/${tid}/team/`,tables:['tasks','projects','notes'],key:`team-${tid}-`,event:'team',only:d=>!d||typeof d!=='object'||d.team===tid});
+  const docs=s=>new Map(s.docs.map(d=>{const v=d.data()||{};return[v.id||d.id,{...v,id:v.id||d.id}]}));
+  x.db.collection('tasks').onSnapshot(s=>{x.T=docs(s);mergeTeams()});x.db.collection('projects').onSnapshot(s=>{x.P=docs(s);mergeTeams()});x.db.collection('notes').onSnapshot(s=>{x.N=docs(s);mergeTeams()})}
+function closeTeamDb(tid){const x=tdbs.get(tid);if(x&&x.db)x.db.close();tdbs.delete(tid)}
+function teamLost(tid){closeTeamDb(tid);mergeTeams();loadTeams()}
+function setTM(){const t=teamById(curTeam);TM={team:t?{id:t.id,name:t.name}:null,me:{...(ME||{}),role:t?t.role:''},members:t?t.members:[],canCreate:canCreateTeam}}
+function switchTeam(tid,keepHash){if(!teamById(tid))return;if(tid!==curTeam){curTeam=tid;lsSet('daybook-team',tid);setTM();CH=[];chLoaded=false;curCh=null;cvAtt=null;loadChannels()}if(!keepHash&&view==='team')location.hash='team';render()}
+let teamsT=null;const loadTeamsSoon=()=>{clearTimeout(teamsT);teamsT=setTimeout(loadTeams,400)};
+async function loadTeams(){
   if(!API||!user)return;
-  try{TM=await API('api/team')}catch(e){return}
-  if(TM.team&&!tdb){tdb=window.DaybookStore.makeDb(user.id,syncUI,teamLost,{base:'api/team/',tables:['tasks','projects','notes'],key:'team-',event:'team'});
-    const docs=s=>s.docs.map(d=>{const x=d.data()||{};return[x.id||d.id,{...x,id:x.id||d.id,team:true}]});
-    tdb.collection('tasks').onSnapshot(s=>{TT=new Map(docs(s));merge();render()});
-    tdb.collection('projects').onSnapshot(s=>{TP=new Map(docs(s));merge();render()});
-    tdb.collection('notes').onSnapshot(s=>{TN=new Map(docs(s));merge();render()});}
-  if(!TM.team&&tdb)teamLost();
-  if(INVITE&&TM.team){INVITE=null;try{sessionStorage.removeItem('daybook-invite')}catch(e){}}
+  let r;try{r=await API('api/teams')}catch(e){return}
+  TEAMS=r.teams;ME=r.me;canCreateTeam=r.canCreate;
+  if(!teamById(curTeam)){curTeam=(TEAMS[0]||{}).id||null;lsSet('daybook-team',curTeam);CH=[];chLoaded=false;curCh=null}
+  for(const t of TEAMS)if(!tdbs.has(t.id))openTeamDb(t.id);
+  for(const id of [...tdbs.keys()])if(!teamById(id))closeTeamDb(id);
+  mergeTeams();setTM();
+  if(INVITE&&TM.team&&r.joined){INVITE=null;try{sessionStorage.removeItem('daybook-invite')}catch(e){}}
   if(INVITE&&!inviteName)API('api/invite?token='+encodeURIComponent(INVITE)).then(r=>{inviteName=r.team;render()}).catch(()=>{INVITE=null;toast(L('This invitation has expired. Ask for a new link.','Cette invitation a expiré. Demandez un nouveau lien.'));render()});
   if(TM.team)loadChannels();else render();
 }
+const loadTeam=loadTeams;
 let chTimer=null;
-function loadChannels(){clearTimeout(chTimer);chTimer=setTimeout(async()=>{try{const r=await API('api/chat/channels');CH=r.channels;chLoaded=true;render()}catch(e){}},120)}
+function loadChannels(){clearTimeout(chTimer);const tid=curTeam;chTimer=setTimeout(async()=>{if(!tid)return;try{const r=await API(tp('chat/channels',tid));if(tid!==curTeam)return;CH=r.channels;chLoaded=true;render()}catch(e){}},120)}
 async function loadMsgs(ch,before){const cur=MS.get(ch)||{list:[],more:false,loading:false};if(cur.loading)return;cur.loading=true;MS.set(ch,cur);
-  try{const r=await API(`api/chat/messages?ch=${encodeURIComponent(ch)}${before?'&before='+before:''}`);cur.list=before?r.messages.concat(cur.list):r.messages;cur.more=r.more;cur.loaded=true}
+  try{const r=await API(tp('chat/messages')+`?ch=${encodeURIComponent(ch)}${before?'&before='+before:''}`);cur.list=before?r.messages.concat(cur.list):r.messages;cur.more=r.more;cur.loaded=true}
   catch(e){if(e.status===404){MS.delete(ch);if(curCh===ch){curCh=null;location.hash='team'}return}}finally{cur.loading=false}
   render(before?'keep':'bottom');markRead(ch)}
 async function fetchNew(ch){const cur=MS.get(ch);if(!cur||!cur.loaded)return;const last=cur.list.length?cur.list[cur.list.length-1].id:0;
-  try{const r=await API(`api/chat/messages?ch=${encodeURIComponent(ch)}&after=${last}`);const have=new Set(cur.list.map(m=>m.id));r.messages.forEach(m=>{if(!have.has(m.id))cur.list.push(m)});render();markRead(ch)}catch(e){}}
+  try{const r=await API(tp('chat/messages')+`?ch=${encodeURIComponent(ch)}&after=${last}`);const have=new Set(cur.list.map(m=>m.id));r.messages.forEach(m=>{if(!have.has(m.id))cur.list.push(m)});render();markRead(ch)}catch(e){}}
 let readT=null;
 function markRead(ch){if(view!=='team'||curCh!==ch||document.hidden)return;const cur=MS.get(ch);const c=chFind(ch);if(!cur||!cur.list.length)return;if(c)c.unread=0;
-  clearTimeout(readT);readT=setTimeout(()=>API('api/chat/read',{method:'POST',body:JSON.stringify({ch,id:cur.list[cur.list.length-1].id})}).catch(()=>{}),400)}
-function onChat(d){if(!d)return;if(d.team){loadTeam();return}
-  loadChannels();if(d.ch&&MS.has(d.ch)){if(d.edit){loadMsgs(d.ch)}else if(d.ch===curCh)fetchNew(d.ch);else MS.get(d.ch).stale=true}}
+  clearTimeout(readT);readT=setTimeout(()=>API(tp('chat/read'),{method:'POST',body:JSON.stringify({ch,id:cur.list[cur.list.length-1].id})}).catch(()=>{}),400)}
+function onChat(d){if(!d)return;if(d.teams){loadTeams();return}
+  if(d.team&&d.team!==curTeam){loadTeamsSoon();return}
+  loadTeamsSoon();loadChannels();if(d.ch&&MS.has(d.ch)){if(d.edit){loadMsgs(d.ch)}else if(d.ch===curCh)fetchNew(d.ch);else MS.get(d.ch).stale=true}}
 async function sendMsg(ch,body,file,meta){if(!ch)return;
-  const r=await API('api/chat/send',{method:'POST',body:JSON.stringify({ch,body,file,meta})});
+  const r=await API(tp('chat/send'),{method:'POST',body:JSON.stringify({ch,body,file,meta})});
   const cur=MS.get(ch);if(cur&&!cur.list.some(m=>m.id===r.message.id))cur.list.push(r.message);
   const c=chFind(ch);if(c)c.last=r.message;render('bottom');return r.message}
 async function upload(blob,name,o={}){
   if(blob.size>10*1024*1024)throw new Error(L('Files can be 10 MB at most.','Les fichiers font 10 Mo au plus.'));
   const h={'Content-Type':blob.type||'application/octet-stream','X-Daybook':'1','X-File-Name':encodeURIComponent(name||'file')};
   if(o.voice){h['X-Voice']='1';h['X-Duration']=o.dur.toFixed(1)}
-  const r=await fetch('api/files',{method:'POST',credentials:'same-origin',headers:h,body:blob});let b=null;try{b=await r.json()}catch(e){}
+  const r=await fetch(tp('files'),{method:'POST',credentials:'same-origin',headers:h,body:blob});let b=null;try{b=await r.json()}catch(e){}
   if(!r.ok)throw new Error((b&&b.error)||L('Upload failed.','Échec de l’envoi.'));return b.file}
 
 /* voice notes: 30 seconds at most */
@@ -1691,9 +1720,10 @@ function teamListHTML(){
   const chs=CH.filter(c=>c.kind==='channel'&&!c.archived).sort((a,b)=>a.name.localeCompare(b.name));
   const dms=CH.filter(c=>c.kind!=='channel'&&!c.archived).sort((a,b)=>((b.last&&b.last.id)||0)-((a.last&&a.last.id)||0));
   const rowc=c=>`<a class="chr ${c.id===curCh?'on':''} ${c.unread?'un':''}" href="#team/${esc(c.id)}">${c.kind==='channel'?'<span class="hash">#</span>':c.kind==='dm'?avatar(c.members.find(x=>x!==meId())||meId(),'sm'):`<span class="hash">${icon('team')}</span>`}<span class="nm">${esc(c.kind==='channel'?c.name:chLabel(c))}</span>${c.unread?`<span class="num">${c.unread}</span>`:''}</a>`;
-  const docs=[...N.values()].filter(n=>n.team).sort((a,b)=>(b.upd||0)-(a.upd||0)).slice(0,8);
-  const tps=[...P.values()].filter(p=>p.team&&!p.arch);
-  return `<div class="tmh"><b>${esc(TM.team.name)}</b><button class="iconbtn" type="button" data-act="newConv" aria-label="${L('New channel or message','Nouveau canal ou message')}">${icon('edit')}</button></div>
+  const docs=[...N.values()].filter(n=>n.team&&n.teamId===curTeam).sort((a,b)=>(b.upd||0)-(a.upd||0)).slice(0,8);
+  const tps=[...P.values()].filter(p=>p.team&&p.teamId===curTeam&&!p.arch);
+  const others=unreadOther(),multi=TEAMS.length>1||canCreateTeam;
+  return `${INVITE?`<div class="banner" style="margin:0 0 var(--s3)"><p>${L('Invited to ','Invité dans ')}<b>${esc(inviteName||L('a team','une équipe'))}</b></p><button class="btn sm p" data-act="joinTeam">${L('Join','Rejoindre')}</button></div>`:''}<div class="tmh">${multi?`<button class="tsw" type="button" data-act="teamPick" aria-haspopup="menu" aria-label="${L('Switch team','Changer d’équipe')}"><b>${esc(TM.team.name)}</b>${others?`<span class="num">${others}</span>`:''}<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg></button>`:`<b>${esc(TM.team.name)}</b>`}<button class="iconbtn" type="button" data-act="newConv" aria-label="${L('New channel or message','Nouveau canal ou message')}">${icon('edit')}</button></div>
   <p class="lb">${L('Channels','Canaux')}</p>${chs.map(rowc).join('')}
   <p class="lb">${L('Messages','Messages')}</p>${dms.length?dms.map(rowc).join(''):`<button class="lnk sm" data-act="newConv" data-k="dm">${icon('plus')}${L('Message someone','Écrire à quelqu’un')}</button>`}
   <p class="lb">${L('Team projects','Projets d’équipe')}</p>${tps.map(p=>`<a class="chr" href="#projects" data-act="proj" data-pid="${esc(p.id)}"><span class="dot" style="--c:${col(p.color)}"></span><span class="nm">${esc(p.name)}</span></a>`).join('')}<button class="lnk sm" data-act="newTeamProj">${icon('plus')}${L('New team project','Nouveau projet d’équipe')}</button>
@@ -1704,6 +1734,7 @@ function vTeam(){
   if(!API||mode==='local'||!user)return `<p class="em">${L('Teams work in the online version, once you’re signed in.','Les équipes fonctionnent dans la version en ligne, une fois connecté.')}</p>`;
   if(!TM)return `<p class="em">${L('Loading your team…','Chargement de votre équipe…')}</p>`;
   if(!TM.team){
+    if(!INVITE&&!canCreateTeam)return `<div class="phead" style="max-width:560px"><h2>${L('No team yet','Pas encore d’équipe')}</h2><p class="mu">${L('Ask the person who runs your Daybook for an invitation link. Once you join, the team’s channels, projects and tasks appear here.','Demandez un lien d’invitation à la personne qui gère votre Daybook. Une fois membre, les canaux, projets et tâches de l’équipe apparaissent ici.')}</p></div>`;
     if(INVITE)return `<div class="phead" style="max-width:560px"><h2>${L('Join ','Rejoindre ')}${esc(inviteName||L('the team','l’équipe'))}</h2><p class="mu">${L('You were invited. Your own tasks and notes stay private; shared projects, channels and messages appear here.','Vous avez été invité. Vos tâches et notes restent privées ; les projets partagés, canaux et messages apparaissent ici.')}</p><div class="row"><button class="btn p" data-act="joinTeam">${L('Join the team','Rejoindre l’équipe')}</button></div></div>`;
     return `<form class="phead" id="tmf" style="max-width:560px"><h2>${L('Start your team','Créez votre équipe')}</h2><p class="mu">${L('Share projects and tasks, talk in channels and direct messages, send files and voice notes. Your own tasks and notes stay private.','Partagez projets et tâches, discutez en canaux et messages directs, envoyez fichiers et notes vocales. Vos tâches et notes restent privées.')}</p>
     <div class="f"><label for="tm-name">${L('Team name','Nom de l’équipe')}</label><input id="tm-name" required autocomplete="organization" placeholder="Babi Life"></div><div class="f"><label for="tm-me">${L('Your name, as the team sees it','Votre nom, tel que l’équipe le voit')}</label><input id="tm-me" required autocomplete="name" value="${esc(TM.me.name||'')}"></div><button class="btn p" type="submit">${L('Start the team','Créer l’équipe')}</button></form>`}
@@ -1716,28 +1747,28 @@ function vTeam(){
 /* dialogs: new conversation, conversation settings, files, task from message, invite */
 function dlg(id,html,onSubmit){let d=document.getElementById(id);if(!d){d=document.createElement('dialog');d.id=id;document.body.appendChild(d)}
   d.innerHTML=`<form>${html}</form>`;d.querySelector('form').addEventListener('submit',e=>{e.preventDefault();onSubmit&&onSubmit(d)});d.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>d.close()));d.showModal();return d}
-const people=(sel,me)=>TM.members.filter(m=>me||m.id!==meId()).map(m=>`<label class="chk"><input type="checkbox" name="who" value="${esc(m.id)}" ${sel.includes(m.id)?'checked':''}>${avatar(m.id,'sm')} ${esc(m.name||m.email)}</label>`).join('');
-const teamProjOpts=sel=>`<option value="">${L('No project','Sans projet')}</option>`+[...P.values()].filter(p=>p.team&&!p.arch).map(p=>`<option value="${esc(p.id)}" ${p.id===sel?'selected':''}>${esc(p.name)}</option>`).join('');
-const whoOpts=sel=>`<option value="">${L('Nobody yet','Personne pour l’instant')}</option>`+TM.members.map(m=>`<option value="${esc(m.id)}" ${m.id===sel?'selected':''}>${esc(m.name||m.email)}${m.id===meId()?L(' (me)',' (moi)'):''}</option>`).join('');
+const people=(sel,me,tid)=>membersOf(tid).filter(m=>me||m.id!==meId()).map(m=>`<label class="chk"><input type="checkbox" name="who" value="${esc(m.id)}" ${sel.includes(m.id)?'checked':''}>${avatar(m.id,'sm')} ${esc(m.name||m.email)}</label>`).join('');
+const teamProjOpts=sel=>`<option value="">${L('No project','Sans projet')}</option>`+[...P.values()].filter(p=>p.team&&p.teamId===curTeam&&!p.arch).map(p=>`<option value="${esc(p.id)}" ${p.id===sel?'selected':''}>${esc(p.name)}</option>`).join('');
+const whoOpts=(sel,tid)=>`<option value="">${L('Nobody yet','Personne pour l’instant')}</option>`+membersOf(tid).map(m=>`<option value="${esc(m.id)}" ${m.id===sel?'selected':''}>${esc(m.name||m.email)}${m.id===meId()?L(' (me)',' (moi)'):''}</option>`).join('');
 function newConv(kind){
   dlg('ncd',`<h2>${L('New conversation','Nouvelle conversation')}</h2><div class="seg" role="group" id="nc-k" style="margin-bottom:var(--s4)"><button type="button" data-k="channel">${L('Channel','Canal')}</button><button type="button" data-k="dm">${L('Message','Message')}</button></div>
   <div id="nc-ch"><div class="f"><label for="nc-name">${L('Channel name','Nom du canal')}</label><input id="nc-name" placeholder="${L('marketing','marketing')}" autocomplete="off"></div><div class="f"><label for="nc-topic">${L('What it’s for','À quoi il sert')}</label><input id="nc-topic" autocomplete="off" placeholder="${L('Brainstorm for the launch','Brainstorm pour le lancement')}"></div><div class="f"><label for="nc-proj">${L('Linked project','Projet lié')}</label><select id="nc-proj">${teamProjOpts('')}</select></div></div>
   <div id="nc-dm"><p class="mu" style="margin:0 0 var(--s2)">${L('One person for a direct message, several for a group.','Une personne pour un message direct, plusieurs pour un groupe.')}</p>${people([],false)||`<p class="em">${L('Invite people first.','Invitez d’abord des personnes.')}</p>`}<div class="f" style="margin-top:var(--s2)"><label for="nc-gname">${L('Group name (optional)','Nom du groupe (facultatif)')}</label><input id="nc-gname" autocomplete="off"></div></div>
   <div class="fa"><span></span><div><button class="btn" type="button" data-close>${L('Cancel','Annuler')}</button><button class="btn p" type="submit">${L('Start','Démarrer')}</button></div></div>`,async d=>{
     const k=d.dataset.k,body=k==='channel'?{kind:'channel',name:$('#nc-name').value,topic:$('#nc-topic').value,proj:$('#nc-proj').value}:(()=>{const w=[...d.querySelectorAll('input[name=who]:checked')].map(x=>x.value);return{kind:w.length>1?'group':'dm',members:w,name:$('#nc-gname').value}})();
-    try{const r=await API('api/chat/channels',{method:'POST',body:JSON.stringify(body)});d.close();await openConv(r.channel)}catch(e){toast(e.message)}});
+    try{const r=await API(tp('chat/channels'),{method:'POST',body:JSON.stringify(body)});d.close();await openConv(r.channel)}catch(e){toast(e.message)}});
   const d=$('#ncd'),setK=k=>{d.dataset.k=k;d.querySelectorAll('#nc-k button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.k===k)));$('#nc-ch').hidden=k!=='channel';$('#nc-dm').hidden=k==='channel'};
   d.querySelector('#nc-k').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b)setK(b.dataset.k)});setK(kind||'channel');
 }
 async function openConv(ch){if(ch&&!chFind(ch.id))CH.push({...ch,members:ch.members||[],unread:0,last:null});loadChannels();location.hash='team/'+ch.id}
-async function dmTo(uid){if(uid===meId())return;try{const r=await API('api/chat/channels',{method:'POST',body:JSON.stringify({kind:'dm',members:[uid]})});openConv(r.channel)}catch(e){toast(e.message)}}
+async function dmTo(uid){if(uid===meId())return;try{const r=await API(tp('chat/channels'),{method:'POST',body:JSON.stringify({kind:'dm',members:[uid]})});openConv(r.channel)}catch(e){toast(e.message)}}
 function chSettings(){const c=chFind(curCh);if(!c)return;
   dlg('chd',`<h2>${esc(chLabel(c))}</h2>${c.kind==='dm'?'':`<div class="f"><label for="cd-name">${L('Name','Nom')}</label><input id="cd-name" value="${esc(c.name)}" autocomplete="off"></div>`}<div class="f"><label for="cd-topic">${L('What it’s for','À quoi il sert')}</label><input id="cd-topic" value="${esc(c.topic||'')}" autocomplete="off"></div><div class="f"><label for="cd-proj">${L('Linked project','Projet lié')}</label><select id="cd-proj">${teamProjOpts(c.proj)}</select></div>${c.kind==='channel'?`<label class="chk"><input type="checkbox" id="cd-arch"> ${L('Archive this channel','Archiver ce canal')}</label>`:''}
   <div class="fa"><span></span><div><button class="btn" type="button" data-close>${L('Cancel','Annuler')}</button><button class="btn p" type="submit">${L('Save','Enregistrer')}</button></div></div>`,async d=>{
     const b={id:c.id,topic:$('#cd-topic').value,proj:$('#cd-proj').value};if($('#cd-name'))b.name=$('#cd-name').value;if($('#cd-arch')&&$('#cd-arch').checked)b.archived=true;
-    try{await API('api/chat/channels/update',{method:'POST',body:JSON.stringify(b)});Object.assign(c,b);d.close();if(b.archived){curCh=null;location.hash='team'}loadChannels();render()}catch(e){toast(e.message)}})}
+    try{await API(tp('chat/channels/update'),{method:'POST',body:JSON.stringify(b)});Object.assign(c,b);d.close();if(b.archived){curCh=null;location.hash='team'}loadChannels();render()}catch(e){toast(e.message)}})}
 async function chFiles(){const c=chFind(curCh);if(!c)return;const d=dlg('fld',`<h2>${L('Files in ','Fichiers dans ')}${esc(chLabel(c))}</h2><div id="fl-b"><p class="em">${L('Loading…','Chargement…')}</p></div><div class="fa"><span></span><button class="btn" type="button" data-close>${L('Close','Fermer')}</button></div>`);
-  try{const r=await API('api/chat/files?ch='+encodeURIComponent(c.id));$('#fl-b').innerHTML=r.files.length?`<ul class="l files">${r.files.map(f=>`<li>${/^audio\//.test(f.mime)?fileHTML({...f}):`<a class="fchip" href="api/files/${esc(f.id)}" ${/^image\//.test(f.mime)?'target="_blank" rel="noopener"':`download="${esc(f.name)}"`}>${icon(/^image\//.test(f.mime)?'img':'file')}<span>${esc(f.name)}</span><span class="mu">${fsize(f.size)}</span></a>`}<span class="mu">${esc(memberName(f.by))}, ${esc(rel(iso(new Date(f.at))))}</span></li>`).join('')}</ul>`:`<p class="em">${L('Nothing shared here yet. Attach a file with the clip in the message box.','Rien de partagé ici. Joignez un fichier avec le trombone de la zone de message.')}</p>`}catch(e){$('#fl-b').innerHTML=`<p class="late">${esc(e.message)}</p>`}}
+  try{const r=await API(tp('chat/files')+'?ch='+encodeURIComponent(c.id));$('#fl-b').innerHTML=r.files.length?`<ul class="l files">${r.files.map(f=>`<li>${/^audio\//.test(f.mime)?fileHTML({...f}):`<a class="fchip" href="api/files/${esc(f.id)}" ${/^image\//.test(f.mime)?'target="_blank" rel="noopener"':`download="${esc(f.name)}"`}>${icon(/^image\//.test(f.mime)?'img':'file')}<span>${esc(f.name)}</span><span class="mu">${fsize(f.size)}</span></a>`}<span class="mu">${esc(memberName(f.by))}, ${esc(rel(iso(new Date(f.at))))}</span></li>`).join('')}</ul>`:`<p class="em">${L('Nothing shared here yet. Attach a file with the clip in the message box.','Rien de partagé ici. Joignez un fichier avec le trombone de la zone de message.')}</p>`}catch(e){$('#fl-b').innerHTML=`<p class="late">${esc(e.message)}</p>`}}
 function taskFromMsg(m){const c=chFind(curCh);const tp=c&&c.proj&&P.get(c.proj)?c.proj:'';
   dlg('tkd',`<h2>${L('Make a team task','Créer une tâche d’équipe')}</h2><div class="f"><label for="tk-t">${L('Task','Tâche')}</label><input id="tk-t" value="${esc((m.body||'').split('\n')[0].slice(0,200))}" required autocomplete="off"></div>
   <div class="r2"><div class="f"><label for="tk-who">${L('Who does it','Qui s’en charge')}</label><select id="tk-who">${whoOpts(meId())}</select></div><div class="f"><label for="tk-due">${L('By when','Pour quand')}</label><input id="tk-due" type="date"></div></div>
@@ -1752,8 +1783,8 @@ function msgMenu(btn,mid){const st=MS.get(curCh);const m=st&&st.list.find(x=>Str
     if(v==='task')taskFromMsg(m);
     else if(v==='mine'){const c=chFind(curCh);const t=makeTask({title:(m.body||L('Follow up on a voice note','Suivre une note vocale')).split('\n')[0].slice(0,200),projId:''});t.due='';t.notes=`${L('From ','Depuis ')}${chLabel(c)}, ${memberName(m.by)}:\n${m.body||''}`;save('tasks',t);toast(L('Added to your tasks','Ajoutée à vos tâches'),()=>del('tasks',t.id))}
     else if(v==='copy'){navigator.clipboard&&navigator.clipboard.writeText(m.body).then(()=>toast(L('Copied','Copié'))).catch(()=>{})}
-    else if(v==='del'){API('api/chat/delete',{method:'POST',body:JSON.stringify({id:m.id})}).then(()=>{m.deleted=true;m.body='';m.file=null;render()}).catch(e=>toast(e.message))}})}
-async function invite(){try{const r=await API('api/team/invite',{method:'POST'});const link=`${location.origin}${location.pathname.replace(/index\.html$/,'')}#join=${r.token}`;
+    else if(v==='del'){API(tp('chat/delete'),{method:'POST',body:JSON.stringify({id:m.id})}).then(()=>{m.deleted=true;m.body='';m.file=null;render()}).catch(e=>toast(e.message))}})}
+async function invite(){try{const r=await API(tp('team/invite'),{method:'POST'});const link=`${location.origin}${location.pathname.replace(/index\.html$/,'')}#join=${r.token}`;
   dlg('ivd',`<h2>${L('Invite people','Inviter des personnes')}</h2><p class="mu">${L(`Send this link to the people you want in ${TM.team.name}. It works for 7 days and up to 20 people. They create their own account; their own tasks stay private.`,`Envoyez ce lien aux personnes à inviter dans ${TM.team.name}. Il marche 7 jours et pour 20 personnes au plus. Chacun crée son compte ; ses tâches restent privées.`)}</p><div class="f"><input id="iv-l" readonly value="${esc(link)}" aria-label="${L('Invitation link','Lien d’invitation')}"></div>
   <div class="fa"><span></span><div><button class="btn" type="button" data-close>${L('Close','Fermer')}</button>${navigator.share?`<button class="btn" type="button" id="iv-s">${L('Share…','Partager…')}</button>`:''}<button class="btn p" type="submit">${L('Copy link','Copier le lien')}</button></div></div>`,()=>{const i=$('#iv-l');i.select();(navigator.clipboard?navigator.clipboard.writeText(link):Promise.reject()).then(()=>toast(L('Link copied','Lien copié'))).catch(()=>{document.execCommand&&document.execCommand('copy');toast(L('Link copied','Lien copié'))})});
   const s=$('#iv-s');if(s)s.addEventListener('click',()=>navigator.share({title:'Daybook',text:L(`Join ${TM.team.name} on Daybook`,`Rejoignez ${TM.team.name} sur Daybook`),url:link}).catch(()=>{}))}catch(e){toast(e.message)}}
@@ -1762,18 +1793,18 @@ async function catchUp(){const c=chFind(curCh),st=MS.get(curCh);if(!c||!st||!st.
   aiOpen(L('Catch up: ','Résumé : ')+chLabel(c),L('Summary, decisions and action items. Tick the tasks to create; they go to the people named.','Résumé, décisions et actions. Cochez les tâches à créer ; elles vont aux personnes nommées.'));
   const sx=aiState={kind:'thread',ch:c.id};
   try{sx.r=await aiCall('thread',{text,people:TM.members.map(m=>m.name||m.email)});if(aiState===sx)aiShow()}catch(e){if(aiState===sx)$('#ai-body').innerHTML=`<p class="late">${esc(e.message)}</p>`}}
-const memberByName=n=>TM&&TM.members.find(m=>(m.name||m.email)===n);
+const memberByName=(n,tid)=>membersOf(tid).find(m=>(m.name||m.email)===n);
 function catchUpSubmit(st){const r=st.r,c=chFind(st.ch);const ts=ticked(r.tasks,'ai-t');const tp=c&&c.proj&&P.get(c.proj)?c.proj:'';const made=[];
   ts.forEach(x=>{const w=memberByName(x.who);const t={...makeTask({title:x.title,pri:x.pri,time:x.time,projId:tp}),team:true,by:meId(),who:w?w.id:'',whoBy:meId(),whoAt:Date.now(),due:x.due||'',notes:L('From ','Depuis ')+chLabel(c)};if(x.meet)t.meet=true;save('tasks',t);made.push(t.id)});
   if($('#ai-post')&&$('#ai-post').checked){const b=[`${L('Catch-up','Résumé')}: ${r.summary}`,r.decisions.length?L('Decisions:','Décisions :')+'\n'+r.decisions.map(x=>'- '+x).join('\n'):'',ts.length?L('Tasks:','Tâches :')+'\n'+ts.map(x=>`- ${x.title}${x.who?' → '+x.who:''}${x.due?' ('+rel(x.due)+')':''}`).join('\n'):''].filter(Boolean).join('\n\n');sendMsg(st.ch,b.slice(0,4000)).catch(e=>toast(e.message))}
   toast(L(`${made.length} team task${made.length===1?'':'s'} created`,`${made.length} tâche${made.length>1?'s':''} d’équipe créée${made.length>1?'s':''}`),made.length?()=>made.forEach(id=>del('tasks',id)):null)}
-async function projChannel(pid){const p=P.get(pid);if(!p)return;const c=CH.find(x=>x.kind==='channel'&&x.proj===pid&&!x.archived);if(c){location.hash='team/'+c.id;return}
-  try{const r=await API('api/chat/channels',{method:'POST',body:JSON.stringify({kind:'channel',name:p.name.slice(0,30),topic:L('Project channel','Canal du projet'),proj:pid})});openConv(r.channel)}catch(e){toast(e.message)}}
+async function projChannel(pid){const p=P.get(pid);if(!p)return;if(p.teamId&&p.teamId!==curTeam)switchTeam(p.teamId,true);const c=CH.find(x=>x.kind==='channel'&&x.proj===pid&&!x.archived);if(c){location.hash='team/'+c.id;return}
+  try{const r=await API(tp('chat/channels'),{method:'POST',body:JSON.stringify({kind:'channel',name:p.name.slice(0,30),topic:L('Project channel','Canal du projet'),proj:pid})});openConv(r.channel)}catch(e){toast(e.message)}}
 
 document.addEventListener('submit',async e=>{
   if(e.target.id==='cvf'){e.preventDefault();const i=$('#cv-in'),body=i.value,c=chFind(curCh);if(!c||cvBusy||(!body.trim()&&!cvAtt))return;
     cvBusy=true;render();try{await sendMsg(c.id,body,cvAtt&&cvAtt.id);drafts.delete(c.id);cvAtt=null}catch(err){toast(err.message)}finally{cvBusy=false;render('bottom');const n=$('#cv-in');if(n&&!isSheet())n.focus()}}
-  else if(e.target.id==='tmf'){e.preventDefault();try{await API('api/team',{method:'POST',body:JSON.stringify({name:$('#tm-name').value,me:$('#tm-me').value,lang:LANG})});await loadTeam();toast(L('Your team is ready. Invite people from the Team list.','Votre équipe est prête. Invitez des personnes depuis la liste Équipe.'))}catch(err){toast(err.message)}}
+  else if(e.target.id==='tmf'){e.preventDefault();try{const r=await API('api/team',{method:'POST',body:JSON.stringify({name:$('#tm-name').value,me:$('#tm-me').value,lang:LANG})});curTeam=r.team.id;lsSet('daybook-team',curTeam);CH=[];chLoaded=false;curCh=null;await loadTeams();toast(L('Your team is ready. Invite people from the Team list.','Votre équipe est prête. Invitez des personnes depuis la liste Équipe.'))}catch(err){toast(err.message)}}
 });
 document.addEventListener('input',e=>{if(e.target.id==='cv-in'){drafts.set(curCh,e.target.value);e.target.style.height='auto';e.target.style.height=Math.min(160,e.target.scrollHeight)+'px'}});
 document.addEventListener('keydown',e=>{if(e.target.id==='cv-in'&&e.key==='Enter'&&!e.shiftKey&&!isSheet()){e.preventDefault();e.target.form.requestSubmit()}});
@@ -1795,7 +1826,7 @@ document.addEventListener('click',e=>{const a=e.target.closest('[data-act]');if(
   else if(act==='projChat')projChannel(a.dataset.pid);
   else if(act==='newDoc'){if(inTeam())openNote(null,{kind:'note',team:true});else{toast(L('Start or join a team first.','Créez ou rejoignez d’abord une équipe.'));location.hash='team'}}
   else if(act==='newTeamProj')openPd(null,true);
-  else if(act==='joinTeam'){API('api/team/join',{method:'POST',body:JSON.stringify({invite:INVITE})}).then(r=>{INVITE=null;try{sessionStorage.removeItem('daybook-invite')}catch(x){}toast(L('Welcome to ','Bienvenue dans ')+r.team);loadTeam()}).catch(err=>{INVITE=null;toast(err.message);render()})}
+  else if(act==='joinTeam'){API('api/team/join',{method:'POST',body:JSON.stringify({invite:INVITE})}).then(r=>{INVITE=null;try{sessionStorage.removeItem('daybook-invite')}catch(x){}toast(L('Welcome to ','Bienvenue dans ')+r.team);curTeam=r.id;lsSet('daybook-team',curTeam);CH=[];chLoaded=false;curCh=null;loadTeams()}).catch(err=>{INVITE=null;toast(err.message);render()})}
 });
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&inTeam()){loadChannels();if(curCh&&view==='team')fetchNew(curCh)}});
 
@@ -1814,7 +1845,7 @@ function agendaContext(){const td=today(),end=add(td,21),o=all().filter(t=>t.sta
 async function askAI(qv){qv=String(qv||'').trim();if(!qv)return;aiAskDraft=qv;
   aiOpen(L('Plan with AI','Planifier avec l’IA'),'“'+qv+'”');const st=aiState={kind:'assist',q:qv};
   const ctx=agendaContext();
-  try{st.r=await aiCall('assist',{question:qv,text:ctx.text,ids:ctx.ids,people:inTeam()?TM.members.map(m=>m.name||m.email):[]});if(aiState===st)aiShow()}
+  try{st.r=await aiCall('assist',{question:qv,text:ctx.text,ids:ctx.ids,people:[...new Set(TEAMS.flatMap(t=>t.members.map(m=>m.name||m.email)))]});if(aiState===st)aiShow()}
   catch(e){if(aiState===st)$('#ai-body').innerHTML=`<p class="late">${esc(e.message)}</p>`}}
 const actTitle=x=>x.op==='add'?x.title:((T.get(x.id)||{}).title||x.title);
 function actHTML(acts){return acts.length?`<ul class="l picks" id="ai-t">${acts.map((x,i)=>{const t=T.get(x.id);
@@ -1824,9 +1855,9 @@ function actHTML(acts){return acts.length?`<ul class="l picks" id="ai-t">${acts.
   return `<li><input type="checkbox" checked id="ai-t-${i}" aria-label="${L('Keep','Garder')}"><label for="ai-t-${i}"><span class="mu">${head}</span> <b>${esc(actTitle(x))}</b><br><span class="mu">${meta}</span></label></li>`}).join('')}</ul>`:''}
 function assistApply(st){const acts=ticked(st.r.actions,'ai-t'),made=[],prev=[];let nm=0;
   for(const x of acts){
-    if(x.op==='add'){const pj=x.project?findProj(x.project):null,w=x.who&&inTeam()?memberByName(x.who):null;
+    if(x.op==='add'){const pj=x.project?findProj(x.project):null,w=x.who&&TEAMS.length?(pj&&pj.team?memberByName(x.who,pj.teamId):TEAMS.map(t=>memberByName(x.who,t.id)).find(Boolean)):null;
       const t=makeTask({title:x.title,pri:x.pri,time:x.time,projId:pj?pj.id:''});t.due=x.due;t.setAt=Date.now();
-      if(x.meet){t.meet=true;nm++}else if(w&&w.id!==meId()){t.team=true;t.by=meId();t.who=w.id;t.whoBy=meId();t.whoAt=Date.now()}
+      if(x.meet){t.meet=true;nm++}else if(w&&w.id!==meId()){t.team=true;if(!(pj&&pj.team))t.teamId=TEAMS.find(tm=>tm.members.some(m=>m.id===w.id)).id;t.by=meId();t.who=w.id;t.whoBy=meId();t.whoAt=Date.now()}
       save('tasks',t);made.push(t.id)}
     else{const t=T.get(x.id);if(!t)continue;prev.push({...t});
       if(x.op==='move')save('tasks',{...t,due:x.due,time:x.time||t.time,snooze:null,setAt:Date.now(),status:t.status==='review'?'open':t.status});
@@ -1849,8 +1880,8 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-act=aiaskMic]')
 function shareNoteToTeam(n){
   if(!inTeam()){toast(L('Start or join a team first, in the Team tab.','Créez ou rejoignez d’abord une équipe, dans l’onglet Équipe.'));return null}
   const inEd=!n&&editNote;n=n||ntCollect();if(!n.title&&!(n.body||'').trim()){toast(L('Write something first','Écrivez quelque chose d’abord'));return null}
-  if(n.team)return n;
-  const sharedN={...n,team:true,by:meId(),upd:Date.now()};save('notes',sharedN);
+  if(n.team){if((n.teamId||curTeam)!==curTeam){toast(L(`This doc belongs to ${teamName(n.teamId)}. Switch to that team to send it there.`,`Ce document appartient à ${teamName(n.teamId)}. Passez dans cette équipe pour l’y envoyer.`));return null}return n}
+  const sharedN={...n,team:true,teamId:curTeam,by:meId(),upd:Date.now()};save('notes',sharedN);
   if(inEd&&editNote&&editNote.id===n.id){editNote=sharedN;ntMeta()}
   toast(L(`Shared with ${TM.team.name}. Everyone in the team can open and edit it.`,`Partagé avec ${TM.team.name}. Toute l’équipe peut l’ouvrir et le modifier.`));return sharedN}
 function sendNotePick(btn,n){if(!inTeam()){toast(L('Start or join a team first, in the Team tab.','Créez ou rejoignez d’abord une équipe, dans l’onglet Équipe.'));return}
@@ -1909,14 +1940,14 @@ function mileDlg(pid,mid){const p=P.get(pid);if(!p)return;const ms=milesOf(p),is
     const cur=P.get(pid);everyT().filter(t=>t.proj===pid&&t.mile===m.id).forEach(t=>save('tasks',{...t,mile:''}));saveMiles(cur,milesOf(cur).filter(x=>x.id!==m.id));d.close();toast(L('Milestone deleted; its tasks stay in the project','Étape supprimée ; ses tâches restent dans le projet'))});
   if(isNew)setTimeout(()=>$('#ml-t').focus(),30)}
 const FREQ=()=>[['weekly',L('Every week','Chaque semaine')],['biweekly',L('Every 2 weeks','Toutes les 2 semaines')],['daily',L('Every day','Tous les jours')],['weekdays',L('Every weekday','Chaque jour ouvré')],['monthly',L('Every month','Chaque mois')]];
-function cadDlg(pid,tid){const p=P.get(pid);if(!p)return;const t=tid?T.get(tid):null,rec=(t&&t.rec)||{t:'weekly',dow:[1]},team=!!(p.team&&inTeam());
+function cadDlg(pid,tid){const p=P.get(pid);if(!p)return;const t=tid?T.get(tid):null,rec=(t&&t.rec)||{t:'weekly',dow:[1]},team=!!(p.team&&teamById(p.teamId));
   const d=dlg('cdd',`<h2>${t?L('Meeting cadence','Rythme de réunion'):L('New meeting cadence','Nouveau rythme de réunion')} <span class="mu" style="font-size:.9rem">${esc(p.name)}</span></h2>
   <div class="f"><label for="cd-t">${L('Meeting','Réunion')}</label><input id="cd-t" required value="${esc(t?t.title:L('Weekly sync: ','Point hebdo : ')+p.name)}" autocomplete="off"></div>
   <div class="r2"><div class="f"><label for="cd-f">${L('How often','Fréquence')}</label><select id="cd-f">${FREQ().map(([v,l])=>`<option value="${v}" ${rec.t===v?'selected':''}>${l}</option>`).join('')}</select></div>
   <div class="f" id="cd-dw"><label for="cd-dow">${L('Day','Jour')}</label><select id="cd-dow">${[1,2,3,4,5,6,0].map(i=>`<option value="${i}" ${((rec.dow||[1])[0])===i?'selected':''}>${DF[i]}</option>`).join('')}</select></div>
   <div class="f" id="cd-dmw"><label for="cd-dom">${L('Day of the month','Jour du mois')}</label><input id="cd-dom" type="number" min="1" max="28" value="${rec.dom||1}"></div></div>
   <div class="r2"><div class="f"><label for="cd-time">${L('Time','Heure')}</label><input id="cd-time" type="time" required value="${esc((t&&t.time)||'09:00')}"></div><div class="f"><label for="cd-dur">${L('Length','Durée')}</label><select id="cd-dur">${[15,30,45,60,90].map(n=>`<option value="${n}" ${((t&&t.dur)||30)===n?'selected':''}>${n} min</option>`).join('')}</select></div></div>
-  ${team?`<span class="lb">${L('Who attends (they get it in their calendar and reminders)','Participants (ils la reçoivent dans leur calendrier et leurs rappels)')}</span><div class="attl">${people((t&&t.att)||TM.members.map(x=>x.id),true)}</div>`:''}
+  ${team?`<span class="lb">${L('Who attends (they get it in their calendar and reminders)','Participants (ils la reçoivent dans leur calendrier et leurs rappels)')}</span><div class="attl">${people((t&&t.att)||membersOf(p.teamId).map(x=>x.id),true,p.teamId)}</div>`:''}
   <div class="f"><label for="cd-ag">${L('Standing agenda','Ordre du jour habituel')}</label><textarea id="cd-ag" rows="2" placeholder="${L('Wins, blockers, decisions, next steps','Avancées, blocages, décisions, prochaines étapes')}">${esc((t&&t.notes)||'')}</textarea></div>
   <div class="fa">${t?`<button class="btn ghost del" type="button" id="cd-del">${L('Stop this series','Arrêter la série')}</button>`:'<span></span>'}<div><button class="btn" type="button" data-close>${L('Cancel','Annuler')}</button><button class="btn p" type="submit">${L('Save','Enregistrer')}</button></div></div>`,dd=>{
     const f=$('#cd-f').value,r={t:f};if(f==='weekly'||f==='biweekly')r.dow=[+$('#cd-dow').value];if(f==='monthly')r.dom=Math.min(28,Math.max(1,+$('#cd-dom').value||1));
@@ -1954,7 +1985,7 @@ function roadAI(pid){const p=P.get(pid);if(!p)return;
   <div class="fa"><span></span><div><button class="btn" type="button" data-close>${L('Cancel','Annuler')}</button><button class="btn p" type="submit">${icon('spark')} ${L('Draft it','Proposer')}</button></div></div>`,async d=>{const goal=$('#ra-g').value.trim();d.close();
     aiOpen(L('Roadmap: ','Feuille de route : ')+p.name,L('Tick what to keep. Nothing is added until you apply it.','Cochez ce qu’il faut garder. Rien n’est ajouté avant de valider.'));const st=aiState={kind:'roadmap',pid};
     const ex=sortMiles(milesOf(p)).map(m=>`- ${m.title}${m.date?' ('+m.date+')':''}${m.done?' [reached]':''}`).join('\n'),mt=everyT().filter(t=>t.proj===pid&&t.meet&&t.rec&&t.status==='open').map(t=>`- ${t.title}: ${t.rec.t} ${t.time||''}`).join('\n');
-    try{st.r=await aiCall('roadmap',{text:projContext(p)+`\n\nExisting milestones:\n${ex||'none'}\n\nExisting recurring meetings:\n${mt||'none'}`,question:goal,people:p.team&&inTeam()?TM.members.map(m=>m.name||m.email):[]});if(aiState===st)aiShow()}
+    try{st.r=await aiCall('roadmap',{text:projContext(p)+`\n\nExisting milestones:\n${ex||'none'}\n\nExisting recurring meetings:\n${mt||'none'}`,question:goal,people:p.team?membersOf(p.teamId).map(m=>m.name||m.email):[]});if(aiState===st)aiShow()}
     catch(e){if(aiState===st)$('#ai-body').innerHTML=`<p class="late">${esc(e.message)}</p>`}});
   setTimeout(()=>$('#ra-g').focus(),30)}
 const pickList=(xs,id,fn)=>xs.length?`<ul class="l picks">${xs.map((x,i)=>`<li><input type="checkbox" checked id="${id}-${i}" aria-label="${L('Keep','Garder')}"><label for="${id}-${i}">${fn(x)}</label></li>`).join('')}</ul>`:`<p class="mu">${L('None proposed.','Aucune proposition.')}</p>`;
@@ -1965,8 +1996,8 @@ function roadmapApply(st){const p=P.get(st.pid);if(!p)return;const r=st.r,keyId=
   const ms=ticked(r.milestones,'ai-m').map(m=>{const id=uid();keyId[m.key]=id;return{id,title:m.title,date:m.date,desc:m.desc,done:false}});
   if(ms.length)saveMiles(p,[...milesOf(p),...ms]);
   const made=[];
-  ticked(r.cadence,'ai-c').forEach(c=>{const rec=cadRec(c),t=makeTask({title:c.title,projId:p.id});Object.assign(t,{meet:true,rec,time:c.time,dur:c.dur,notes:c.agenda,due:firstOcc(rec,today())});if(p.team&&inTeam())t.att=TM.members.map(m=>m.id);save('tasks',t);made.push(t.id)});
-  ticked(r.tasks,'ai-t').forEach(x=>{const t=makeTask({title:x.title,pri:x.pri,projId:p.id});t.due=x.due;t.mile=keyId[x.milestone]||'';const w=x.who&&inTeam()?memberByName(x.who):null;if(w&&p.team){t.who=w.id;t.whoBy=meId();t.whoAt=Date.now()}save('tasks',t);made.push(t.id)});
+  ticked(r.cadence,'ai-c').forEach(c=>{const rec=cadRec(c),t=makeTask({title:c.title,projId:p.id});Object.assign(t,{meet:true,rec,time:c.time,dur:c.dur,notes:c.agenda,due:firstOcc(rec,today())});if(p.team)t.att=membersOf(p.teamId).map(m=>m.id);save('tasks',t);made.push(t.id)});
+  ticked(r.tasks,'ai-t').forEach(x=>{const t=makeTask({title:x.title,pri:x.pri,projId:p.id});t.due=x.due;t.mile=keyId[x.milestone]||'';const w=x.who&&p.team?memberByName(x.who,p.teamId):null;if(w){t.who=w.id;t.whoBy=meId();t.whoAt=Date.now()}save('tasks',t);made.push(t.id)});
   if(ms.length||made.length)postRoadmap(P.get(p.id)||p,ms,made.map(id=>T.get(id)).filter(t=>t&&t.meet),made.map(id=>T.get(id)).filter(t=>t&&!t.meet));
   toast(L(`Roadmap updated: ${ms.length} milestone${ms.length===1?'':'s'}, ${made.length} tasks and meetings`,`Feuille de route mise à jour : ${ms.length} étape${ms.length>1?'s':''}, ${made.length} tâches et réunions`),()=>{made.forEach(id=>del('tasks',id));const cur=P.get(p.id);if(cur&&ms.length)saveMiles(cur,milesOf(cur).filter(m=>!ms.some(x=>x.id===m.id)))})}
 document.addEventListener('click',e=>{const a=e.target.closest('[data-act]');if(!a)return;const k=a.dataset.act;
@@ -1990,7 +2021,7 @@ document.addEventListener('submit',async e=>{if(e.target.id!=='rs-f')return;e.pr
 function changePw(){dlg('pwd',`<h2>${L('Change password','Changer le mot de passe')}</h2><div class="f"><label for="pw-c">${L('Current password','Mot de passe actuel')}</label><input id="pw-c" type="password" autocomplete="current-password" required></div><div class="f"><label for="pw-n">${L('New password (at least 8 characters)','Nouveau mot de passe (8 caractères au moins)')}</label><input id="pw-n" type="password" autocomplete="new-password" minlength="8" required></div><p class="mu" style="margin:0 0 var(--s3)">${L('Your other devices will need to sign in again.','Vos autres appareils devront se reconnecter.')}</p><p id="pw-m" role="alert" class="late" style="margin:0 0 var(--s2);min-height:1.2em"></p>
   <div class="fa"><span></span><div><button class="btn" type="button" data-close>${L('Cancel','Annuler')}</button><button class="btn p" type="submit">${L('Change it','Changer')}</button></div></div>`,async d=>{const n=$('#pw-n').value;if(n.length<8){$('#pw-m').textContent=L('The new password needs at least 8 characters.','Le nouveau mot de passe doit faire 8 caractères au moins.');return}
     try{await API('api/me/password',{method:'POST',body:JSON.stringify({current:$('#pw-c').value,password:n})});d.close();toast(L('Password changed','Mot de passe changé'))}catch(err){$('#pw-m').textContent=err.message}})}
-async function resetLink(uid){try{const r=await API('api/team/reset-link',{method:'POST',body:JSON.stringify({user:uid})});const link=`${location.origin}${location.pathname.replace(/index\.html$/,'')}#reset=${r.token}`;
+async function resetLink(uid){try{const r=await API(tp('team/reset-link'),{method:'POST',body:JSON.stringify({user:uid})});const link=`${location.origin}${location.pathname.replace(/index\.html$/,'')}#reset=${r.token}`;
   dlg('rld',`<h2>${L('Password reset link','Lien de réinitialisation')}</h2><p class="mu">${L(`Send this to ${esc(r.email)} (WhatsApp works). It works once, for 24 hours. When they use it, they choose a new password and their other devices are signed out.`,`Envoyez-le à ${esc(r.email)} (WhatsApp convient). Il marche une fois, pendant 24 heures. En l’ouvrant, la personne choisit un nouveau mot de passe et ses autres appareils sont déconnectés.`)}</p><div class="f"><input id="rl-l" readonly value="${esc(link)}" aria-label="${L('Reset link','Lien de réinitialisation')}"></div>
   <div class="fa"><span></span><div><button class="btn" type="button" data-close>${L('Close','Fermer')}</button>${navigator.share?`<button class="btn" type="button" id="rl-s">${L('Share…','Partager…')}</button>`:''}<button class="btn p" type="submit">${L('Copy link','Copier le lien')}</button></div></div>`,()=>{$('#rl-l').select();(navigator.clipboard?navigator.clipboard.writeText(link):Promise.reject()).then(()=>toast(L('Link copied','Lien copié'))).catch(()=>{document.execCommand&&document.execCommand('copy');toast(L('Link copied','Lien copié'))})});
   const sb=$('#rl-s');if(sb)sb.addEventListener('click',()=>navigator.share({title:'Daybook',text:L('Your Daybook password reset link','Votre lien Daybook pour changer de mot de passe'),url:link}).catch(()=>{}))}catch(e){toast(e.message)}}
@@ -1999,12 +2030,13 @@ document.addEventListener('click',e=>{const a=e.target.closest('[data-act=chpw],
 
 
 /* ---------- the project's channel follows the roadmap ---------- */
-async function ensureProjChannel(p){await (chLoaded?Promise.resolve():new Promise(r=>{loadChannels();setTimeout(r,600)}));
-  const c=CH.find(x=>x.kind==='channel'&&x.proj===p.id&&!x.archived);if(c)return c.id;
-  const r=await API('api/chat/channels',{method:'POST',body:JSON.stringify({kind:'channel',name:p.name.slice(0,30),topic:L('Project channel','Canal du projet'),proj:p.id})});
-  if(!chFind(r.channel.id))CH.push({...r.channel,members:[],unread:0,last:null});loadChannels();return r.channel.id}
-async function postRoad(p,body,meta){if(!p||!p.team||!inTeam())return;
-  try{const ch=await ensureProjChannel(p);await sendMsg(ch,body.slice(0,4000),null,{road:{pid:p.id,...meta}})}catch(e){console.warn('roadmap post',e)}}
+async function ensureProjChannel(p){const tid=p.teamId||curTeam;
+  const list=tid===curTeam&&chLoaded?CH:(await API(tp('chat/channels',tid))).channels;
+  const c=list.find(x=>x.kind==='channel'&&x.proj===p.id&&!x.archived);if(c)return c.id;
+  const r=await API(tp('chat/channels',tid),{method:'POST',body:JSON.stringify({kind:'channel',name:p.name.slice(0,30),topic:L('Project channel','Canal du projet'),proj:p.id})});
+  if(tid===curTeam){if(!chFind(r.channel.id))CH.push({...r.channel,members:[],unread:0,last:null});loadChannels()}return r.channel.id}
+async function postRoad(p,body,meta){if(!p||!p.team||!teamById(p.teamId||curTeam))return;const tid=p.teamId||curTeam;
+  try{const ch=await ensureProjChannel(p);if(tid===curTeam)await sendMsg(ch,body.slice(0,4000),null,{road:{pid:p.id,...meta}});else await API(tp('chat/send',tid),{method:'POST',body:JSON.stringify({ch,body:body.slice(0,4000),meta:{road:{pid:p.id,...meta}}})})}catch(e){console.warn('roadmap post',e)}}
 const mlLine=m=>`- ${m.title}${m.date?' ('+fmt(m.date)+')':''}`;
 function postReached(p,m){const nx=sortMiles(milesOf(P.get(p.id)||p)).find(x=>!x.done&&x.id!==m.id);
   postRoad(p,L(`Milestone reached in ${p.name}: ${m.title}.`,`Étape clé atteinte dans ${p.name} : ${m.title}.`)+(nx?L(`\nNext: ${nx.title}${nx.date?' ('+fmt(nx.date)+')':''}.`,`\nEnsuite : ${nx.title}${nx.date?' ('+fmt(nx.date)+')':''}.`):L('\nThat was the last one on the roadmap.','\nC’était la dernière de la feuille de route.')),{kind:'reached',mid:m.id})}
@@ -2013,6 +2045,14 @@ function postRoadmap(p,ms,cads,ts){const parts=[L(`Roadmap updated for ${p.name}
   if(cads.length)parts.push(L('Meetings:','Réunions :')+'\n'+cads.map(t=>`- ${t.title}: ${recLabel(t.rec).toLowerCase()}${t.time?L(' at ',' à ')+timeRange(t):''}`).join('\n'));
   if(ts.length){const by=ts.filter(t=>t.who&&t.who!==meId());parts.push(L(`${ts.length} task${ts.length===1?'':'s'} added`,`${ts.length} tâche${ts.length>1?'s':''} ajoutée${ts.length>1?'s':''}`)+(by.length?L(', assigned: ',', assignées : ')+[...new Set(by.map(t=>memberName(t.who)))].join(', '):'')+'.')}
   postRoad(p,parts.join('\n\n'),{kind:'updated'})}
+
+
+/* ---------- several teams: switcher and new team ---------- */
+function teamPick(btn){openChoice(btn,L('Your teams','Vos équipes'),[...TEAMS.map(t=>({v:t.id,html:`${t.id===curTeam?'<b>':''}${esc(t.name)}${t.id===curTeam?'</b>':''}${t.id!==curTeam&&t.unread?` <span class="num">${t.unread}</span>`:''}`})),...(canCreateTeam?[{v:'__new',label:L('New team…','Nouvelle équipe…')}]:[])],v=>{if(v==='__new')newTeamDlg();else switchTeam(v)})}
+function newTeamDlg(){dlg('ntd',`<h2>${L('New team','Nouvelle équipe')}</h2><p class="mu">${L('Each team has its own members, channels, shared projects, documents and roadmaps. People only see the teams they’re in.','Chaque équipe a ses membres, canaux, projets partagés, documents et feuilles de route. Chacun ne voit que ses équipes.')}</p><div class="f"><label for="nt-n">${L('Team name','Nom de l’équipe')}</label><input id="nt-n" required autocomplete="off" placeholder="Itanva"></div>
+  <div class="fa"><span></span><div><button class="btn" type="button" data-close>${L('Cancel','Annuler')}</button><button class="btn p" type="submit">${L('Create','Créer')}</button></div></div>`,async d=>{const name=$('#nt-n').value.trim();if(!name)return;
+    try{const r=await API('api/team',{method:'POST',body:JSON.stringify({name,lang:LANG})});d.close();curTeam=r.team.id;lsSet('daybook-team',curTeam);CH=[];chLoaded=false;curCh=null;await loadTeams();location.hash='team';toast(L(`${name} is ready. Invite people from its list.`,`${name} est prête. Invitez des personnes depuis sa liste.`))}catch(e){toast(e.message)}});setTimeout(()=>$('#nt-n').focus(),30)}
+document.addEventListener('click',e=>{const a=e.target.closest('[data-act=teamPick]');if(a)teamPick(a)});
 
 /* ---------- actions ---------- */
 document.addEventListener('click',e=>{
@@ -2077,7 +2117,9 @@ mn.addEventListener('touchend',()=>{if(!sw)return;const{li,dx}=sw,id=li.dataset.
 
 /* ---------- routing ---------- */
 function route(){
-  const h=location.hash.slice(1),[hv,hx]=h.split('/');view=VIEWS.some(v=>v[0]===hv)?hv:'today';if(view==='team'){const n=hx||null;if(n!==curCh){curCh=n;cvAtt=null}}else document.body.classList.remove('chatting');if(view!=='projects')openProj=null;if(q){q='';$('#sr').value='';document.body.classList.remove('searching')}closeMenu();closeAdd();render()}
+  const h=location.hash.slice(1),[hv,hx]=h.split('/');view=VIEWS.some(v=>v[0]===hv)?hv:'today';if(view==='team'){const parts=h.split('/');let n=hx||null;
+    if(parts.length===3){const tid=parts[1];n=parts[2]||null;if(tid!==curTeam){curTeam=tid;lsSet('daybook-team',tid);if(teamById(tid))setTM();CH=[];chLoaded=false;loadChannels()}history.replaceState(null,'','#team/'+(n||''))}
+    if(n!==curCh){curCh=n;cvAtt=null}}else document.body.classList.remove('chatting');if(view!=='projects')openProj=null;if(q){q='';$('#sr').value='';document.body.classList.remove('searching')}closeMenu();closeAdd();render()}
 addEventListener('hashchange',()=>{
   // A reset or invitation link opened while Daybook is already open in this tab (a fresh load goes through the start-up code).
   const lr=location.hash.match(/^#(reset|join)=([\w-]{20,100})$/);
@@ -2156,8 +2198,8 @@ function subscribe(){
   db.collection('meta').onSnapshot(s=>{M=Object.fromEntries(docs(s));ready('m')},fail);
   db.collection('notes').onSnapshot(s=>{PN=new Map(docs(s));merge();if(mode==='db')render()},fail);
 }
-function authLost(){if(db&&db.close)db.close();if(window.DaybookStore&&window.DaybookStore.closeLive)window.DaybookStore.closeLive();if(tdb)teamLost();TM=null;db=null;user=null;try{localStorage.removeItem('daybook-user')}catch(e){}mode='auth';render()}
-function startDb(u){if(user)return;user=u;db=window.DaybookStore.makeDb(u.id,syncUI,authLost);subscribe();aiCheck();window.DaybookStore.on('chat',onChat);loadTeam()}
+function authLost(){if(db&&db.close)db.close();if(window.DaybookStore&&window.DaybookStore.closeLive)window.DaybookStore.closeLive();for(const id of [...tdbs.keys()])closeTeamDb(id);TEAMS=[];TM=null;db=null;user=null;try{localStorage.removeItem('daybook-user')}catch(e){}mode='auth';render()}
+function startDb(u){if(user)return;user=u;db=window.DaybookStore.makeDb(u.id,syncUI,authLost);subscribe();aiCheck();window.DaybookStore.on('chat',onChat);loadTeams()}
 (async()=>{
   const rm=location.hash.match(/^#reset=([\w-]{20,100})$/);if(rm){history.replaceState(null,'',location.pathname+location.search+'#today');startReset(rm[1]);return}
   const jm=location.hash.match(/^#join=([\w-]{20,100})$/);if(jm){try{sessionStorage.setItem('daybook-invite',jm[1])}catch(e){}history.replaceState(null,'',location.pathname+location.search+'#team');route()}

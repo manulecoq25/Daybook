@@ -252,6 +252,31 @@ with sync_playwright() as pw:
         mate.click('[data-act=rsDone]'); mate.wait_for_timeout(800)
     t('Team: the owner makes a reset link; the teammate sets a new password on her phone', team_reset)
 
+    def two_teams():
+        lap.goto(BASE + '#team'); lap.wait_for_selector('.tml [data-act=teamPick]', timeout=8000)
+        lap.click('.tml [data-act=teamPick]'); lap.click('#pop button:has-text("New team")')
+        lap.fill('#nt-n', 'Itanva'); lap.click('#ntd button[type=submit]')
+        until(lap, "() => document.querySelector('.tml .tsw b') && document.querySelector('.tml .tsw b').textContent === 'Itanva'", 8000)
+        lap.wait_for_selector('#cv-in', timeout=8000)
+        lap.click('.tml [data-act=invite]'); lap.wait_for_selector('#iv-l'); u = lap.input_value('#iv-l'); lap.keyboard.press('Escape')
+        mate.goto(u); mate.wait_for_selector('.tml [data-act=joinTeam]', timeout=8000)
+        assert 'Itanva' in mate.inner_text('.tml .banner'); mate.click('.tml [data-act=joinTeam]')
+        until(mate, "() => document.querySelector('.tml .tsw b') && document.querySelector('.tml .tsw b').textContent === 'Itanva'", 8000)
+        mate.click('.tml [data-act=teamPick]'); assert 'Babi Life' in mate.inner_text('#pop') and 'Itanva' in mate.inner_text('#pop')
+        mate.click('#pop button:has-text("Babi Life")'); until(mate, "() => document.querySelector('.tml .tsw b').textContent === 'Babi Life'", 6000)
+        lap.fill('#cv-in', 'Itanva kickoff tomorrow, @Ama can you scan the first 100 books?'); lap.press('#cv-in', 'Enter'); has(lap, 'scan the first 100 books')
+        until(mate, "() => !!document.querySelector('.tml .tsw .num')", 8000)  # unread in the other team shows on the switcher
+        msg = lap.locator('#cvm .msg', has_text='scan the first 100 books').first; msg.hover(); msg.locator('[data-act=msgMenu]').click()
+        lap.click('#pop button:has-text("Make a team task")'); lap.fill('#tk-t', 'Scan the first 100 books'); lap.select_option('#tk-who', label='Ama'); lap.fill('#tk-due', TODAY)
+        lap.click('#tkd button[type=submit]')
+        mate.goto(BASE + '#today'); has(mate, 'Scan the first 100 books', 8000); has(mate, 'Prepare the launch brief')  # both teams in one Today
+        mate.goto(BASE + '#team'); mate.click('.tml [data-act=teamPick]'); mate.click('#pop button:has-text("Itanva")')
+        mate.click('.tml a.chr[href^="#team/"]:has-text("general")'); has(mate, 'scan the first 100 books', 6000)
+        assert 'launch brief' not in mate.inner_text('#cvm')  # Babi Life talk stays in Babi Life
+        lap.click('.tml [data-act=teamPick]'); lap.click('#pop button:has-text("Babi Life")')
+        until(lap, "() => document.querySelector('.tml .tsw b').textContent === 'Babi Life'", 6000)
+    t('Teams: a second team; the teammate joins it too, switches, sees unread, and gets its tasks in the same Today', two_teams)
+
     def sign_out():
         lap.click('#gear'); lap.click('#s-out'); lap.wait_for_selector('#auth-f', timeout=6000)
         lap.reload(); lap.wait_for_selector('#auth-f')

@@ -96,3 +96,13 @@ DATABASE_URL=postgres://localhost/daybook npm start   # http://localhost:3000
 - Each account reads and writes only its own rows.
 - Team members only reach their team's channels; direct and group messages only their members. Files are served with `Content-Disposition: attachment` unless they are images, audio, video or PDF, and always with a sandboxing Content-Security-Policy. Removing someone cuts their access at once.
 - The AI key lives only in Render's environment, never in the code or the browser. “Ask your notes” sends only your own notes.
+
+## Several teams (v13)
+
+- Only the first account on this Daybook (the owner) can create teams, from the switcher at the top of the Team tab ("New team…").
+- Each team has its own members, invitations, channels, shared projects, docs and roadmaps. People see only the teams they belong to.
+- One account can belong to several teams. The switcher shows unread messages in the other teams.
+- Today and the calendar gather the tasks and meetings assigned to you in every team.
+- Each team's owner invites and removes its people (Settings → Team, for the team that is open).
+- When sharing a project, choose which team it goes to.
+- API: `/api/teams` lists your teams; team routes take `/api/t/<team id>/…` (the old `/api/team/…` and `/api/chat/…` paths use your first team).

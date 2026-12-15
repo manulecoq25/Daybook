@@ -24,6 +24,9 @@ const SCHEMA = `
   create table if not exists files (id uuid primary key default gen_random_uuid(), team_id uuid not null references teams(id) on delete cascade, channel_id uuid, user_id uuid, name text not null, mime text not null, size int not null, dur real, data bytea not null, created_at timestamptz not null default now());
   create table if not exists messages (id bigserial primary key, channel_id uuid not null references channels(id) on delete cascade, user_id uuid references users(id) on delete set null, body text not null default '', file_id uuid references files(id) on delete set null, meta jsonb, created_at timestamptz not null default now(), edited_at timestamptz, deleted boolean not null default false);
   create index if not exists messages_ch on messages (channel_id, id);
+  create table if not exists comments (id bigserial primary key, team_id uuid references teams(id) on delete cascade, user_id uuid not null references users(id) on delete cascade, target text not null, kind text not null default 'note', body text not null default '', created_at timestamptz not null default now(), deleted boolean not null default false);
+  create index if not exists comments_team_target on comments (team_id, target);
+  create index if not exists comments_user_target on comments (user_id, target);
   create table if not exists team_items (team_id uuid not null references teams(id) on delete cascade, coll text not null, id text not null, data jsonb, deleted boolean not null default false, rev bigint not null default nextval('rev_seq'), updated_by uuid, updated_at timestamptz not null default now(), primary key (team_id, coll, id));
   create index if not exists team_items_rev on team_items (team_id, rev);
 `;
@@ -175,6 +178,58 @@ module.exports = function makeTeam({ q, pool, readJson, send, emit, pushTo }) {
       if (!r) return send(res, 404, { error: 'This invitation has expired or was used up. Ask for a new link.' }), true;
       if (r === 'already') return send(res, 409, { error: 'You are already in this team.' }), true;
       return send(res, 200, { team: r.name, id: r.team_id }), true;
+    }
+
+    /* ---------- comments on tasks and milestones (status updates and roadblocks) ----------
+       target is "task:<task id>" or "mile:<project id>:<milestone id>". A team's comments are seen by its members;
+       comments on personal tasks and milestones (no team) are private notes for their owner. */
+    if (p === '/api/comments' || p.startsWith('/api/comments/')) {
+      const post = req.method === 'POST', b = post ? await readJson(req, 8000) : {};
+      const u = new URL(req.url, 'http://x');
+      if (p === '/api/comments/counts' && !post) {
+        const r = await q(`select coalesce(team_id::text, '') as team, target, count(*) filter (where kind = 'note' or body <> '')::int as n, max(created_at) as last,
+            (array_agg(kind order by id desc) filter (where kind in ('block', 'clear')))[1] as state
+          from comments where not deleted and (team_id in (select team_id from team_members where user_id = $1) or (team_id is null and user_id = $1)) group by 1, 2`, [user.id]);
+        return send(res, 200, { counts: r.rows.map((x) => ({ team: x.team, target: x.target, n: x.n, last: x.last, blocked: x.state === 'block' })) }), true;
+      }
+      const tid = post ? b.team : u.searchParams.get('team');
+      if (tid && !(isUuid(tid) && (await isMember(tid, user.id)))) return send(res, 403, { error: 'You’re not in this team.' }), true;
+      const scope = tid ? ['team_id = $1', tid] : ['team_id is null and user_id = $1', user.id];
+      if (p === '/api/comments/delete' && post) {
+        const r = (await q(`update comments set deleted = true, body = '' where id = $2 and user_id = $3 and ${scope[0]} returning target`, [scope[1], Number(b.id) || 0, user.id])).rows[0];
+        if (!r) return send(res, 404, { error: 'Comment not found.' }), true;
+        const aud = tid ? (await members(tid)).map((m) => m.id) : [user.id];
+        for (const x of aud) emit(x, 'cmt', { team: tid || '', target: r.target });
+        return send(res, 200, { ok: true }), true;
+      }
+      const target = clean(post ? b.target : u.searchParams.get('target'), 200);
+      if (!/^(task:[\w.:-]{1,80}|mile:[\w.-]{1,80}:[\w.-]{1,80})$/.test(target)) return send(res, 400, { error: 'Unknown task or milestone.' }), true;
+      if (p === '/api/comments' && !post) {
+        const r = await q(`select id, user_id as "by", kind, body, created_at as at, deleted from comments where ${scope[0]} and target = $2 order by id limit 500`, [scope[1], target]);
+        return send(res, 200, { comments: r.rows.map((x) => ({ ...x, id: Number(x.id) })) }), true;
+      }
+      if (p === '/api/comments' && post) {
+        const kind = ['note', 'block', 'clear'].includes(b.kind) ? b.kind : 'note';
+        const body = (typeof b.body === 'string' ? b.body : '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').trim().slice(0, 2000);
+        if (!body && kind !== 'clear') return send(res, 400, { error: 'Write something first.' }), true;
+        const c = (await q(`insert into comments (team_id, user_id, target, kind, body) values ($1, $2, $3, $4, $5) returning id, user_id as "by", kind, body, created_at as at, deleted`,
+          [tid || null, user.id, target, kind, body])).rows[0];
+        const ms = tid ? await members(tid) : [];
+        const aud = tid ? ms.map((m) => m.id) : [user.id];
+        for (const x of aud) emit(x, 'cmt', { team: tid || '', target });
+        if (tid) {
+          const ids = Array.isArray(b.notify) ? b.notify : [];
+          const to = [...new Set(ids)].filter((x) => x !== user.id && aud.includes(x));
+          const me = ms.find((m) => m.id === user.id) || {};
+          const who = me.name || String(me.email || '').split('@')[0] || 'Someone';
+          const title = clean(b.title, 80);
+          const label = kind === 'block' ? '⛔ Roadblock: ' : kind === 'clear' ? '✅ Resolved: ' : '';
+          if (to.length) pushTo(to, { title: `${who}${title ? ' · ' + title : ''}`, body: (label + (body || '')).slice(0, 180) || '✅ Resolved', tag: 'cmt-' + target, url: './#c/' + tid + '/' + target })
+            .catch((e) => console.error('comment push', e.message));
+        }
+        return send(res, 200, { comment: { ...c, id: Number(c.id) } }), true;
+      }
+      return send(res, 404, { error: 'Not found' }), true;
     }
 
     if (!p.startsWith('/api/team/') && !p.startsWith('/api/chat/') && !p.startsWith('/api/files')) return false;

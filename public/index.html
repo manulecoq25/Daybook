@@ -509,6 +509,19 @@ dialog h3{font-size:1rem;margin:var(--s5) 0 var(--s2)}
 .dm:hover .dl,.dm:focus-visible .dl{overflow:visible;z-index:2;background:var(--raised);padding:0 4px;border-radius:4px}
 .later{position:absolute;right:0;top:50%;transform:translateY(-50%);font-size:.78rem;font-weight:700;color:var(--text-muted)}
 .rml{display:flex;align-items:center;gap:var(--s2)}.rml .mst{flex:1;margin:var(--s1) 0}.rml.late .mst{border-color:var(--danger)}
+.cmts{margin:var(--s4) 0 var(--s2);padding-top:var(--s3);border-top:1px solid var(--line)}
+.cmh{display:flex;align-items:center;gap:var(--s2);margin-bottom:var(--s2)}.cmh .lb{margin:0}
+.cml{list-style:none;margin:0 0 var(--s2);padding:0;max-height:260px;overflow:auto;display:grid;gap:var(--s2)}
+.cm{background:var(--sunk);border-radius:10px;padding:var(--s2) var(--s3)}
+.cm.block{box-shadow:inset 3px 0 0 var(--danger)}.cm.clear{box-shadow:inset 3px 0 0 var(--ok)}
+.cmw{display:flex;align-items:center;gap:var(--s2);flex-wrap:wrap;font-size:.86rem}.cmw .mu{font-size:.8rem}
+.cmw .cm-del{margin-left:auto;font-size:.8rem}
+.cmt{margin-top:2px;white-space:pre-wrap;overflow-wrap:anywhere}
+.cmk{font-size:.74rem;font-weight:700;padding:1px 8px;border-radius:9px}
+.cmk.blk{background:color-mix(in srgb,var(--danger) 14%,transparent);color:var(--danger)}
+.cmk.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.cmf textarea{width:100%;min-height:58px}
+.cmb{display:flex;align-items:center;gap:var(--s2);margin-top:var(--s2)}.cmb .cm-send{margin-left:auto}.cmb .chk{margin:0}
 .tsw{display:flex;align-items:center;gap:var(--s2);min-width:0;border:0;background:none;padding:4px var(--s2) 4px 0;color:var(--text);text-align:left}
 .tsw b{font-family:var(--serif);font-weight:400;font-size:1.15rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tsw .num{background:var(--accent);color:var(--on-accent);border-radius:9px;min-width:20px;height:20px;padding:0 6px;font-size:.74rem;display:grid;place-items:center}
@@ -614,6 +627,7 @@ dialog.full form{display:flex;flex-direction:column;height:100%;padding:0}
   <div class="f"><label for="e-wait">Waiting on (person or company)</label><input id="e-wait" placeholder="Leave empty if it’s on you" autocomplete="off"></div>
   <div class="f"><label for="e-notes">Notes</label><textarea id="e-notes"></textarea></div>
   </details>
+  <div id="e-cm"></div>
   <div class="fa"><button class="btn ghost del" type="button" id="e-del">Delete</button><div><button class="btn" type="button" id="e-x">Cancel</button><button class="btn p" type="submit">Save</button></div></div>
 </form></dialog>
 
@@ -931,6 +945,7 @@ const I={today:'<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 
   left:'<path d="M15 5l-7 7 7 7"/>',right:'<path d="M9 5l7 7-7 7"/>',plus:'<path d="M12 5v14M5 12h14"/>',edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',
   x:'<path d="M6 6l12 12M18 6L6 18"/>',
   meet:'<circle cx="9" cy="8.5" r="3"/><circle cx="16.5" cy="9.5" r="2.5"/><path d="M3.5 19c.8-3 3-4.5 5.5-4.5s4.7 1.5 5.5 4.5M14.5 14.8c.6-.2 1.3-.3 2-.3 2 0 3.6 1.2 4.2 3.5"/>',
+  cmt:'<path d="M5 4.5h14A1.5 1.5 0 0 1 20.5 6v9a1.5 1.5 0 0 1-1.5 1.5h-7l-4.5 3.5v-3.5H5A1.5 1.5 0 0 1 3.5 15V6A1.5 1.5 0 0 1 5 4.5z"/>',
   team:'<path d="M4 5.5h11a1.5 1.5 0 0 1 1.5 1.5v6a1.5 1.5 0 0 1-1.5 1.5H9l-3.5 3v-3H4A1.5 1.5 0 0 1 2.5 13V7A1.5 1.5 0 0 1 4 5.5z"/><path d="M16.5 9.5H20a1.5 1.5 0 0 1 1.5 1.5v6A1.5 1.5 0 0 1 20 18.5h-1.5v2.5l-3-2.5H11a1.5 1.5 0 0 1-1.5-1.5v-.5"/>',
   clip:'<path d="M20 11.5l-8.2 8.2a5 5 0 0 1-7.1-7.1l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7l-8.4 8.4a1.7 1.7 0 0 1-2.4-2.4l7.7-7.7"/>',
   file:'<path d="M6 3.5h8.5L19 8v12.5H6z"/><path d="M14 3.5V8.5h5"/>',
@@ -952,6 +967,8 @@ function row(t,o={}){
   if(t.wait)m.push(`<span class="m">${icon('person')}${esc(t.wait)}</span>`);
   if(t.team&&TM&&t.who&&t.who!==meId())m.push(`<span class="m">${avatar(t.who,'xs')}${esc(memberName(t.who))}</span>`);
   else if(t.team&&TM&&t.who===meId()&&t.whoBy&&t.whoBy!==meId())m.push(`<span class="m">${icon('team')}${L('from ','de ')}${esc(memberName(t.whoBy))}</span>`);
+  const ck=CM.get(cmKeyT(t));if(ck&&ck.blocked&&t.status!=='done')m.push(`<span class="m late">${icon('flag')}${L('Blocked','Bloquée')}</span>`);
+  if(ck&&ck.n)m.push(`<span class="m">${icon('cmt')}<span class="sr">${L('Comments: ','Commentaires : ')}</span>${ck.n}</span>`);
   if(t.steps&&t.steps.length){const d=t.steps.filter(s=>s.d).length;m.push(`<span class="m">${icon('list')}<span class="sr">${L('Checklist ','Étapes ')}</span>${d}/${t.steps.length}</span>`)}
   if(t.status==='open'&&!o.ghost&&(t.snooze||(t.rem&&t.rem!==''))&&remAt(t))m.push(`<span class="m" title="${esc(remLabel(t))}">${icon('bell')}<span class="sr">${esc(remLabel(t))}</span></span>`);
   if(t.pri==2)m.push(`<span class="m late"><span class="sr">${L('Urgent','Urgente')}</span></span>`);
@@ -1344,7 +1361,7 @@ $('#e-steps').addEventListener('change',e=>{const i=e.target.dataset.si;if(i!=nu
 $('#e-steps').addEventListener('input',e=>{const i=e.target.dataset.st;if(i!=null)edSteps[+i].t=e.target.value});
 $('#e-steps').addEventListener('click',e=>{const b=e.target.closest('[data-sx]');if(b){edSteps.splice(+b.dataset.sx,1);stepsUI()}});
 $('#e-step-new').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();const v=e.target.value.trim();if(v){edSteps.push({t:v.slice(0,200),d:false});e.target.value='';stepsUI()}}});
-function openEd(id){const t=T.get(id);if(!t)return;editId=id;
+function openEd(id){const t=T.get(id);if(!t)return;editId=id;mountComments($('#e-cm'),cmTask(t));
   $('#ed-h').textContent=t.status==='review'?L('Imported task','Tâche importée'):L('Edit task','Modifier la tâche');
   $('#e-title').value=t.title;$('#e-proj').innerHTML=projOptions(t.proj);$('#e-pri').value=String(t.pri||0);
   $('#e-due').value=t.due||'';$('#e-time').value=t.time||'';$('#e-rec').value=t.rec?t.rec.t:'';$('#e-rem').value=t.rem||'';
@@ -1928,7 +1945,7 @@ let projMode=lsGet('daybook-projmode','list');
 function roadHTML(p){const ms=sortMiles(milesOf(p)),td=today();
   const items=ms.map(m=>{const s=mileStats(p,m),late=!m.done&&m.date&&m.date<td,dd=m.date?diff(m.date,td):null;
     const when=m.date?esc(fmt(m.date))+(m.done?'':dd<0?` · <span class="late">${L(`${-dd} days late`,`${-dd} j de retard`)}</span>`:dd===0?' · '+L('today','aujourd’hui'):' · '+L('in '+dd+' days','dans '+dd+' jours')):L('No date yet','Pas encore de date');
-    return `<li class="${m.done?'done':late?'late':''}"><button type="button" class="rm" data-act="mileEdit" data-pid="${esc(p.id)}" data-mid="${esc(m.id)}"><span class="rd" aria-hidden="true">${m.done?CHECK:''}</span><span class="rt"><b>${esc(m.title)}</b><span class="mu">${when}${s.n?` · ${s.d}/${s.n} ${L('tasks','tâches')}`:''}${m.done?' · '+L('reached','atteinte'):''}</span></span>${s.n?`<span class="pbar" aria-hidden="true"><i style="width:${s.pct}%"></i></span>`:''}</button></li>`}).join('');
+    return `<li class="${m.done?'done':late?'late':''}"><button type="button" class="rm" data-act="mileEdit" data-pid="${esc(p.id)}" data-mid="${esc(m.id)}"><span class="rd" aria-hidden="true">${m.done?CHECK:''}</span><span class="rt"><b>${esc(m.title)}</b><span class="mu">${when}${s.n?` · ${s.d}/${s.n} ${L('tasks','tâches')}`:''}${m.done?' · '+L('reached','atteinte'):''}${cmMileNote(p,m)}</span></span>${s.n?`<span class="pbar" aria-hidden="true"><i style="width:${s.pct}%"></i></span>`:''}</button></li>`}).join('');
   return `<section class="sec"><div class="sh"><h2>${L('Roadmap','Feuille de route')}</h2><button class="lnk" data-act="mileNew" data-pid="${esc(p.id)}">${icon('plus')}${L('Milestone','Étape clé')}</button></div><div class="card">${ms.length?`<ol class="road">${items}</ol>`:`<p class="em">${L('No milestones yet. Add the big steps with their dates, or let the AI draft the roadmap.','Pas encore d’étapes clés. Ajoutez les grandes étapes avec leurs dates, ou laissez l’IA proposer la feuille de route.')}</p>`}<div class="ai-only" style="padding:var(--s2) 0 var(--s1)"><button class="btn sm" data-act="roadAI" data-pid="${esc(p.id)}">${icon('spark')} ${ms.length?L('Improve the roadmap with AI','Améliorer avec l’IA'):L('Build the roadmap with AI','Construire avec l’IA')}</button></div></div></section>`}
 function meetHTML(p){const td=today(),ts=everyT().filter(t=>t.proj===p.id&&t.meet&&t.status==='open'),cad=ts.filter(t=>t.rec).sort(sorter),one=ts.filter(t=>!t.rec&&(!t.due||t.due>=td)).sort(sorter);
   const line=t=>`<li><button type="button" class="mrow" data-act="${t.rec?'cadEdit':'edit'}" data-pid="${esc(p.id)}" data-id="${esc(t.id)}">${icon('meet')}<span class="rt"><b>${esc(t.title)}</b><span class="mu">${t.rec?esc(recLabel(t.rec))+(t.time?' · '+esc(timeRange(t)):'')+(t.due?' · '+L('next ','prochaine ')+esc(Math.abs(diff(t.due,today()))<2?rel(t.due).toLowerCase():rel(t.due)):''):(t.due?esc(rel(t.due)):L('no date','sans date'))+(t.time?' · '+esc(timeRange(t)):'')}${t.att&&t.att.length&&TM?' · '+t.att.length+' '+L('people','pers.'):''}</span></span></button></li>`;
@@ -1949,9 +1966,11 @@ function mileDlg(pid,mid){const p=P.get(pid);if(!p)return;const ms=milesOf(p),is
   <div class="f"><label for="ml-desc">${L('Notes','Notes')}</label><textarea id="ml-desc" rows="2">${esc(m.desc||'')}</textarea></div>
   <span class="lb">${L('Tasks for this milestone','Tâches de cette étape')}</span><div id="ml-ts">${isNew?'':tl()}</div>
   <div style="display:flex;gap:var(--s2);margin:var(--s2) 0 var(--s4)"><input id="ml-new" class="inp" placeholder="${L('Add a task, e.g. Recruit testers fri','Ajouter une tâche, ex. Recruter des testeurs vendredi')}" autocomplete="off" aria-label="${L('New task for this milestone','Nouvelle tâche pour cette étape')}"><button class="btn" type="button" id="ml-add">${L('Add','Ajouter')}</button></div>
+  ${isNew?'':'<div id="ml-cm"></div>'}
   <div class="fa">${isNew?'<span></span>':`<button class="btn ghost del" type="button" id="ml-del">${L('Delete','Supprimer')}</button>`}<div><button class="btn" type="button" data-close>${L('Cancel','Annuler')}</button><button class="btn p" type="submit">${L('Save','Enregistrer')}</button></div></div>`,dd=>{store();dd.close();toast(L('Milestone saved','Étape clé enregistrée'))});
   const addT=()=>{const v=$('#ml-new').value.trim();if(!v)return;store();const o=parse(v);const t=makeTask({...o,title:o.title||v,projId:pid});t.due=o.due||'';t.mile=m.id;save('tasks',t);$('#ml-new').value='';$('#ml-ts').innerHTML=tl();$('#ml-new').focus()};
   $('#ml-add').addEventListener('click',addT);$('#ml-new').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addT()}});
+  if(!isNew)mountComments($('#ml-cm'),cmMile(p,m));
   const db2=$('#ml-del');if(db2)db2.addEventListener('click',()=>{if(db2.dataset.arm!=='1'){db2.dataset.arm='1';db2.textContent=L('Delete? Tap again','Supprimer ? Touchez encore');return}
     const cur=P.get(pid);everyT().filter(t=>t.proj===pid&&t.mile===m.id).forEach(t=>save('tasks',{...t,mile:''}));saveMiles(cur,milesOf(cur).filter(x=>x.id!==m.id));d.close();toast(L('Milestone deleted; its tasks stay in the project','Étape supprimée ; ses tâches restent dans le projet'))});
   if(isNew)setTimeout(()=>$('#ml-t').focus(),30)}
@@ -2070,6 +2089,61 @@ function newTeamDlg(){dlg('ntd',`<h2>${L('New team','Nouvelle équipe')}</h2><p 
     try{const r=await API('api/team',{method:'POST',body:JSON.stringify({name,lang:LANG})});d.close();curTeam=r.team.id;lsSet('daybook-team',curTeam);CH=[];chLoaded=false;curCh=null;await loadTeams();location.hash='team';toast(L(`${name} is ready. Invite people from its list.`,`${name} est prête. Invitez des personnes depuis sa liste.`))}catch(e){toast(e.message)}});setTimeout(()=>$('#nt-n').focus(),30)}
 document.addEventListener('click',e=>{const a=e.target.closest('[data-act=teamPick]');if(a)teamPick(a)});
 
+
+/* ---------- comments on tasks and milestones: status, questions, roadblocks ----------
+   Stored on the server (not inside the task) so two people commenting at once never overwrite each other.
+   Team items: seen by the team, with a push to the people involved and anyone @mentioned. Personal items: private notes. */
+let CM=new Map(),cmCur=null,cmT=null,pendC=null;
+const cmKeyT=t=>`${t.team?(t.teamId||curTeam||''):''}|task:${t.id}`;
+const cmKeyM=(p,m)=>`${p.team?(p.teamId||curTeam||''):''}|mile:${p.id}:${m.id}`;
+function cmMileNote(p,m){const k=CM.get(cmKeyM(p,m));if(!k)return'';return `${k.blocked&&!m.done?` · <b class="late">${L('Blocked','Bloquée')}</b>`:''}${k.n?` · ${k.n} ${L(k.n>1?'comments':'comment',k.n>1?'commentaires':'commentaire')}`:''}`}
+async function loadCM(){if(!API||!user)return;try{const r=await API('api/comments/counts');CM=new Map(r.counts.map(x=>[`${x.team}|${x.target}`,x]));render()}catch(e){}}
+const loadCMSoon=()=>{clearTimeout(cmT);cmT=setTimeout(loadCM,300)};
+function cmTask(t){return{team:t.team?(t.teamId||curTeam||''):'',target:'task:'+t.id,title:t.title,people:()=>[t.who,t.by,t.whoBy,...(t.att||[])]}}
+function cmMile(p,m){return{team:p.team?(p.teamId||curTeam||''):'',target:`mile:${p.id}:${m.id}`,title:m.title,people:()=>[p.by,...everyT().filter(t=>t.proj===p.id&&t.mile===m.id).map(t=>t.who)]}}
+function cmMentions(sc,text){const ms=membersOf(sc.team),low=text.toLowerCase();
+  if(/@(all|tous|everyone)\b/.test(low))return ms.map(m=>m.id);
+  return ms.filter(m=>{const f=(m.name||m.email.split('@')[0]).split(/\s+/)[0].toLowerCase();return f&&low.includes('@'+f)}).map(m=>m.id)}
+function mountComments(box,sc){if(!box)return;if(!API||!user){box.innerHTML='';cmCur=null;return}
+  cmCur={...sc,box,list:[]};
+  box.innerHTML=`<section class="cmts" aria-label="${L('Comments','Commentaires')}"><div class="cmh"><span class="lb">${L('Comments','Commentaires')}</span><span class="cm-st"></span></div>
+  <ul class="cml" aria-live="polite"><li class="mu">${L('Loading…','Chargement…')}</li></ul>
+  <div class="cmf"><textarea class="cm-in" rows="2" aria-label="${L('Write a comment','Écrire un commentaire')}" placeholder="${sc.team?L('Status, question or roadblock… @name to notify','Avancement, question ou blocage… @nom pour prévenir'):L('A note for yourself on progress or what’s blocking','Une note pour vous sur l’avancement ou ce qui bloque')}"></textarea>
+  <div class="cmb"><label class="chk"><input type="checkbox" class="cm-blk"> ${L('Roadblock','Blocage')}</label><span class="cm-res"></span><button type="button" class="btn sm p cm-send">${L('Post','Publier')}</button></div></div></section>`;
+  const inp=box.querySelector('.cm-in');
+  inp.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)){e.preventDefault();cmPost('note')}});
+  box.querySelector('.cm-send').addEventListener('click',()=>cmPost(box.querySelector('.cm-blk').checked?'block':'note'));
+  cmLoad()}
+async function cmLoad(){const c=cmCur;if(!c)return;
+  try{const r=await API(`api/comments?target=${encodeURIComponent(c.target)}${c.team?'&team='+encodeURIComponent(c.team):''}`);if(cmCur!==c)return;c.list=r.comments;cmDraw()}
+  catch(e){if(cmCur===c)c.box.querySelector('.cml').innerHTML=`<li class="mu">${L('Comments need a connection. Try again when you’re online.','Les commentaires nécessitent une connexion. Réessayez une fois en ligne.')}</li>`}}
+function cmDraw(){const c=cmCur;if(!c||!c.box.isConnected)return;const me=meId();
+  const who=id=>id===me?L('You','Vous'):memberName(id);
+  let blocked=false;for(const x of c.list){if(x.deleted)continue;if(x.kind==='block')blocked=true;else if(x.kind==='clear')blocked=false}
+  c.box.querySelector('.cml').innerHTML=c.list.length?c.list.map(x=>{const d=new Date(x.at),chip=x.kind==='block'?`<span class="cmk blk">${L('Roadblock','Blocage')}</span>`:x.kind==='clear'?`<span class="cmk ok">${L('Resolved','Résolu')}</span>`:'';
+    return `<li class="cm ${x.kind}${x.deleted?' del':''}"><div class="cmw">${c.team?avatar(x.by,'xs'):''}<b>${esc(who(x.by))}</b><span class="mu">${esc(rel(iso(d)))} ${hm(d.getTime())}</span>${chip}${x.by===me&&!x.deleted?`<button type="button" class="lnk cm-del" data-cid="${x.id}">${L('Delete','Supprimer')}</button>`:''}</div>${x.deleted?`<div class="cmt mu">${L('Comment deleted','Commentaire supprimé')}</div>`:x.body?`<div class="cmt">${fmtBody(x.body)}</div>`:''}</li>`}).join('')
+    :`<li class="mu">${L('No comments yet. Share where it stands or what’s in the way.','Aucun commentaire. Dites où en est le travail ou ce qui bloque.')}</li>`;
+  c.box.querySelector('.cm-st').innerHTML=blocked?`<span class="cmk blk">${L('Blocked','Bloquée')}</span>`:'';
+  c.box.querySelector('.cm-res').innerHTML=blocked?`<button type="button" class="btn sm cm-clear">${L('Mark resolved','Marquer résolu')}</button>`:'';
+  const cl=c.box.querySelector('.cm-clear');if(cl)cl.addEventListener('click',()=>cmPost('clear'));
+  c.box.querySelectorAll('.cm-del').forEach(b=>b.addEventListener('click',async()=>{if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent=L('Delete? Tap again','Supprimer ? Touchez encore');return}
+    try{await API('api/comments/delete',{method:'POST',body:JSON.stringify({team:c.team,id:+b.dataset.cid})});cmLoad();loadCMSoon()}catch(e){toast(e.message)}}));
+  const ul=c.box.querySelector('.cml');ul.scrollTop=ul.scrollHeight}
+async function cmPost(kind){const c=cmCur;if(!c||c.busy)return;const inp=c.box.querySelector('.cm-in'),body=inp.value.trim();
+  if(!body&&kind!=='clear'){inp.focus();return}
+  const notify=c.team?[...new Set([...c.people(),...cmMentions(c,body)].filter(Boolean))]:[];
+  c.busy=true;try{await API('api/comments',{method:'POST',body:JSON.stringify({team:c.team,target:c.target,kind,body,title:c.title,notify})});
+    inp.value='';const bk=c.box.querySelector('.cm-blk');if(bk)bk.checked=false;await cmLoad();loadCMSoon()}
+  catch(e){toast(e.message||L('Couldn’t post the comment.','Impossible de publier le commentaire.'))}finally{c.busy=false}}
+function onCmt(d){loadCMSoon();if(d&&cmCur&&cmCur.target===d.target&&(cmCur.team||'')===(d.team||''))cmLoad()}
+/* A notification link (#c/<team>/<target>) opens that task or milestone once its data has arrived. */
+function cmHash(){const mm=location.hash.match(/^#c\/([0-9a-f-]*)\/((?:task|mile):[\w.:-]+)$/i);if(!mm)return false;pendC={team:mm[1],target:mm[2],tries:0};history.replaceState(null,'',location.pathname+location.search+(view==='team'&&curCh?'#team/'+curCh:'#'+(view||'today')));return true}
+function tryPendC(){if(!pendC)return;const x=pendC;if(++x.tries>60){pendC=null;return}
+  if(x.team&&!teamById(x.team))return;const [k,a,b]=x.target.split(':');
+  if(k==='task'&&T.get(a)){pendC=null;setTimeout(()=>openEd(a),0)}
+  else if(k==='mile'&&P.get(a)&&milesOf(P.get(a)).some(m=>m.id===b)){pendC=null;setTimeout(()=>mileDlg(a,b),0)}}
+setInterval(tryPendC,500);
+
 /* ---------- actions ---------- */
 document.addEventListener('click',e=>{
   const a=e.target.closest('[data-act]');if(!a)return;const act=a.dataset.act;
@@ -2137,13 +2211,14 @@ function route(){
     if(parts.length===3){const tid=parts[1];n=parts[2]||null;if(tid!==curTeam){curTeam=tid;lsSet('daybook-team',tid);if(teamById(tid))setTM();CH=[];chLoaded=false;loadChannels()}history.replaceState(null,'','#team/'+(n||''))}
     if(n!==curCh){curCh=n;cvAtt=null}}else document.body.classList.remove('chatting');if(view!=='projects')openProj=null;if(q){q='';$('#sr').value='';document.body.classList.remove('searching')}closeMenu();closeAdd();render()}
 addEventListener('hashchange',()=>{
+  if(cmHash())return;
   // A reset or invitation link opened while Daybook is already open in this tab (a fresh load goes through the start-up code).
   const lr=location.hash.match(/^#(reset|join)=([\w-]{20,100})$/);
   if(lr){history.replaceState(null,'',location.pathname+location.search+(lr[1]==='join'?'#team':'#today'));
     if(lr[1]==='reset'){startReset(lr[2]);return}
     try{sessionStorage.setItem('daybook-invite',lr[2])}catch(e){}INVITE=lr[2];inviteName='';if(user)loadTeam();else{location.reload();return}}
   route();scrollTo(0,0)});
-route();
+cmHash();route();
 let lastDay=today();setInterval(()=>{if(today()!==lastDay){lastDay=today();render()}},60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){render();tick()}});
 
@@ -2215,7 +2290,7 @@ function subscribe(){
   db.collection('notes').onSnapshot(s=>{PN=new Map(docs(s));merge();if(mode==='db')render()},fail);
 }
 function authLost(){if(db&&db.close)db.close();if(window.DaybookStore&&window.DaybookStore.closeLive)window.DaybookStore.closeLive();for(const id of [...tdbs.keys()])closeTeamDb(id);TEAMS=[];TM=null;db=null;user=null;try{localStorage.removeItem('daybook-user')}catch(e){}mode='auth';render()}
-function startDb(u){if(user)return;user=u;db=window.DaybookStore.makeDb(u.id,syncUI,authLost);subscribe();aiCheck();window.DaybookStore.on('chat',onChat);loadTeams()}
+function startDb(u){if(user)return;user=u;db=window.DaybookStore.makeDb(u.id,syncUI,authLost);subscribe();aiCheck();window.DaybookStore.on('chat',onChat);window.DaybookStore.on('cmt',onCmt);loadTeams();loadCM()}
 (async()=>{
   const rm=location.hash.match(/^#reset=([\w-]{20,100})$/);if(rm){history.replaceState(null,'',location.pathname+location.search+'#today');startReset(rm[1]);return}
   const jm=location.hash.match(/^#join=([\w-]{20,100})$/);if(jm){try{sessionStorage.setItem('daybook-invite',jm[1])}catch(e){}history.replaceState(null,'',location.pathname+location.search+'#team');route()}

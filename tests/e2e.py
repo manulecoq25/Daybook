@@ -277,6 +277,25 @@ with sync_playwright() as pw:
         until(lap, "() => document.querySelector('.tml .tsw b').textContent === 'Babi Life'", 6000)
     t('Teams: a second team; the teammate joins it too, switches, sees unread, and gets its tasks in the same Today', two_teams)
 
+    def comments():
+        mate.goto(BASE + '#today'); row = mate.locator('li.t:has-text("Scan the first 100 books")').first; row.wait_for(timeout=8000)
+        tid = row.get_attribute('data-id'); row.locator('.tb').click(); mate.wait_for_selector('#ed[open] .cm-in', timeout=6000)
+        until(mate, "() => (document.querySelector('#e-cm .cml')||{}).innerText.includes('No comments yet')", 8000)
+        mate.fill('#ed .cm-in', 'No scanner yet, @Charles can you order one?'); mate.check('#ed .cm-blk'); mate.click('#ed .cm-send')
+        try: until(mate, "() => document.querySelector('#ed .cml').innerText.includes('No scanner yet')", 8000)
+        except Exception: raise AssertionError('mate post: ' + mate.evaluate("document.querySelector('#e-cm').innerText.slice(0,300)"))
+        assert 'Blocked' in mate.inner_text('#ed .cm-st')
+        team = lap.evaluate("fetch('api/teams').then(r=>r.json()).then(r=>r.teams.find(t=>t.name==='Itanva').id)")
+        lap.goto(BASE + f'#c/{team}/task:{tid}'); lap.wait_for_selector('#ed[open] .cm-in', timeout=10000)
+        until(lap, "() => document.querySelector('#ed .cml').innerText.includes('No scanner yet')", 6000)
+        assert 'Roadblock' in lap.inner_text('#ed .cml')
+        lap.fill('#ed .cm-in', 'Ordered, arrives Thursday'); lap.click('#ed .cm-clear')
+        until(mate, "() => document.querySelector('#ed .cml').innerText.includes('Ordered, arrives Thursday')", 8000)  # live on the other device
+        assert 'Resolved' in mate.inner_text('#ed .cml') and 'Blocked' not in mate.inner_text('#ed .cm-st')
+        lap.keyboard.press('Escape'); mate.keyboard.press('Escape')
+        until(mate, "() => { const r=[...document.querySelectorAll('li.t')].find(l=>l.innerText.includes('Scan the first 100 books')); return r && /\\b2\\b/.test(r.innerText) }", 6000)
+    t('Comments: a roadblock on a team task reaches the owner by link; resolving it shows live for the assignee', comments)
+
     def sign_out():
         lap.click('#gear'); lap.click('#s-out'); lap.wait_for_selector('#auth-f', timeout=6000)
         lap.reload(); lap.wait_for_selector('#auth-f')

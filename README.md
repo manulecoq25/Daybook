@@ -106,3 +106,12 @@ DATABASE_URL=postgres://localhost/daybook npm start   # http://localhost:3000
 - Each team's owner invites and removes its people (Settings → Team, for the team that is open).
 - When sharing a project, choose which team it goes to.
 - API: `/api/teams` lists your teams; team routes take `/api/t/<team id>/…` (the old `/api/team/…` and `/api/chat/…` paths use your first team).
+
+## Comments on tasks and milestones (v15)
+
+- Every task and milestone has a Comments section (in the task editor and the milestone window) for status updates, questions and roadblocks.
+- Tick **Roadblock** to flag a blocker: the task or milestone shows **Blocked** until someone taps **Mark resolved**. Task rows show the number of comments.
+- On team items, the assignee, the creator, meeting attendees and anyone @mentioned get a phone notification; tapping it opens the task or milestone. Comments update live on every device.
+- Comments on personal items are private notes. Only the author can delete a comment.
+- API: `GET /api/comments?target=task:<id>|mile:<project>:<milestone>&team=<id>`, `POST /api/comments`, `POST /api/comments/delete`, `GET /api/comments/counts`.
+

@@ -348,6 +348,36 @@ function client(ip) {
     assert.strictEqual((await T1(`/api/t/${itanvaId}/chat/channels`)).status, 403);
     assert.strictEqual((await T1('/api/chat/channels')).status, 200);
   });
+  await t('comments on tasks and milestones: team members only, roadblocks, private personal notes', async () => {
+    const c = (body) => ({ method: 'POST', body });
+    let r = await A('/api/comments', c({ team: itanvaId, target: 'task:it1', body: 'Scanner arrives Thursday', notify: [zoeId], title: 'Scan 100 books' }));
+    assert.strictEqual(r.status, 200); const first = r.body.comment.id;
+    r = await Z('/api/comments', c({ team: itanvaId, target: 'task:it1', kind: 'block', body: 'No scanner yet, stuck' })); assert.strictEqual(r.status, 200);
+    const zc = r.body.comment.id;
+    let cs = (await Z(`/api/comments?team=${itanvaId}&target=task:it1`)).body.comments;
+    assert.deepStrictEqual(cs.map((x) => x.kind), ['note', 'block']);
+    let k = (await A('/api/comments/counts')).body.counts.find((x) => x.team === itanvaId && x.target === 'task:it1');
+    assert.strictEqual(k.n, 2); assert.strictEqual(k.blocked, true);
+    await A('/api/comments', c({ team: itanvaId, target: 'task:it1', kind: 'clear', body: '' }));
+    k = (await Z('/api/comments/counts')).body.counts.find((x) => x.team === itanvaId && x.target === 'task:it1');
+    assert.strictEqual(k.blocked, false); assert.strictEqual(k.n, 2);
+    // Ama left Itanva: she can't read or post there.
+    assert.strictEqual((await T1(`/api/comments?team=${itanvaId}&target=task:it1`)).status, 403);
+    assert.strictEqual((await T1('/api/comments', c({ team: itanvaId, target: 'task:it1', body: 'hi' }))).status, 403);
+    assert.ok(!(await T1('/api/comments/counts')).body.counts.some((x) => x.team === itanvaId));
+    // Milestones, and only your own comments can be deleted.
+    assert.strictEqual((await A('/api/comments', c({ team: itanvaId, target: 'mile:p1:m1', body: 'On track' }))).status, 200);
+    assert.strictEqual((await Z('/api/comments/delete', c({ team: itanvaId, id: first }))).status, 404);
+    assert.strictEqual((await Z('/api/comments/delete', c({ team: itanvaId, id: zc }))).status, 200);
+    cs = (await A(`/api/comments?team=${itanvaId}&target=task:it1`)).body.comments;
+    assert.ok(cs.find((x) => x.id === zc).deleted && cs.find((x) => x.id === zc).body === '');
+    // Personal comments stay private.
+    assert.strictEqual((await A('/api/comments', c({ target: 'task:mine1', body: 'Call the printer first' }))).status, 200);
+    assert.strictEqual((await A('/api/comments?target=task:mine1')).body.comments.length, 1);
+    assert.strictEqual((await Z('/api/comments?target=task:mine1')).body.comments.length, 0);
+    assert.strictEqual((await A('/api/comments', c({ target: 'nope', body: 'x' }))).status, 400);
+    assert.strictEqual((await A('/api/comments', c({ target: 'task:x', body: '   ' }))).status, 400);
+  });
   await t('sign out ends the session', async () => {
     assert.strictEqual((await A('/api/logout', { method: 'POST' })).status, 200);
     assert.strictEqual((await A('/api/me')).status, 401);

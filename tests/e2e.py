@@ -223,7 +223,7 @@ with sync_playwright() as pw:
         mate.goto(BASE + '#team'); mate.click('.tml a.chr[href^="#team/"]:has-text("general")'); mate.wait_for_selector('#cv-in')
         w = mate.evaluate('document.documentElement.scrollWidth'); assert w <= 391, w
         box = mate.locator('#cv-in').bounding_box(); assert box and box['y'] + box['height'] <= 844, box
-        assert not mate.is_visible('nav')
+        assert not mate.is_visible('nav'), mate.evaluate("[...document.querySelectorAll('nav')].filter(n=>n.offsetParent).map(n=>n.id+'|'+n.className+'|'+n.innerText.slice(0,60))")
     t('Team: on the phone the conversation fills the screen, message box in reach', team_phone_layout)
 
     def team_signin_other_device():

@@ -437,7 +437,7 @@ dialog h3{font-size:1rem;margin:var(--s5) 0 var(--s2)}
 .chr .hash{width:24px;text-align:center;flex:none;font-weight:700;display:grid;place-items:center}
 .chr .num{background:var(--accent);color:var(--on-accent);border-radius:9px;min-width:20px;height:20px;padding:0 6px;font-size:.74rem;display:grid;place-items:center}
 .lnk.sm{font-size:.86rem;min-height:36px;padding:0 var(--s2)}
-.cv{display:flex;flex-direction:column;background:var(--surface);border-radius:var(--r3);height:calc(100dvh - 118px);min-height:420px;overflow:hidden}
+.cv{display:flex;flex-direction:column;background:var(--surface);border-radius:var(--r3);height:calc(100dvh - 118px - var(--alh,0px));min-height:420px;overflow:hidden}
 @media(min-width:960px){body.teamview .add{display:none}body.teamview main{padding-bottom:var(--s3)}}
 .cvh{display:flex;align-items:center;gap:var(--s1);padding:var(--s2) var(--s3) var(--s2) var(--s4);border-bottom:1px solid var(--line)}
 .cvh h2{font-size:1.15rem}.cvh p{margin:0;font-size:.82rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -552,7 +552,7 @@ dialog h3{font-size:1rem;margin:var(--s5) 0 var(--s2)}
 @media(max-width:959px){
   body.chatting nav,body.chatting #fab{display:none}
   body.chatting .shell{padding-bottom:0}
-  body.chatting .cv{height:calc(100dvh - 76px - env(safe-area-inset-top,0px));border-radius:var(--r3) var(--r3) 0 0}
+  body.chatting .cv{height:calc(100dvh - 76px - env(safe-area-inset-top,0px) - var(--alh,0px));border-radius:var(--r3) var(--r3) 0 0}
   body.chatting main{padding-bottom:0}
   body.chatting .cvf{padding-bottom:calc(var(--s2) + env(safe-area-inset-bottom,0px))}
 }
@@ -1185,6 +1185,7 @@ function renderAlerts(){
     const t=T.get(id);return `<div class="al" data-id="${esc(id)}"><div class="w"><p><span>${esc(t.time||hm(a.at))}</span>${esc(t.title)}</p><button type="button" class="k" data-act="al-done">${L('Done','Fait')}</button><button type="button" data-act="al-snz" data-m="10">10 min</button><button type="button" data-act="al-snz" data-m="60">${L('1 hour','1 heure')}</button><button type="button" data-act="al-tom">${L('Tomorrow','Demain')}</button><button type="button" data-act="al-x" aria-label="${L('Dismiss reminder','Fermer le rappel')}">${XI}</button></div></div>`}).join('');
   const n=[...alerts.keys()].filter(k=>k!=='__digest').length;
   document.title=n?`(${n}) Daybook`:'Daybook';
+  document.documentElement.style.setProperty('--alh',(el.offsetHeight||0)+'px')
 }
 function deskNotify(body){if(desk&&desk.notification&&deskPerm&&deskPerm.notifications==='granted')desk.notification.show({body:String(body).slice(0,300)}).catch(()=>{})}
 function fire(t,at){alerts.set(t.id,{at});renderAlerts();chime();deskNotify(`${t.time?t.time+' · ':''}${t.title}${t.wait?L(' (chase ',' (relancer ')+t.wait+')':''}`)}
@@ -1672,7 +1673,7 @@ async function upload(blob,name,o={}){
 async function voiceStart(){
   if(!window.MediaRecorder||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){toast(L('Voice notes can’t be recorded in this browser.','Ce navigateur ne peut pas enregistrer de notes vocales.'));return}
   let stream;try{stream=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){toast(L('Microphone access was refused. Allow it in your settings.','Accès au micro refusé. Autorisez-le dans vos réglages.'));return}
-  const type=['audio/mp4','audio/webm;codecs=opus','audio/webm','audio/ogg;codecs=opus'].find(t=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t))||'';
+  const type=['audio/mp4;codecs=mp4a.40.2','audio/mp4','audio/webm;codecs=opus','audio/webm','audio/ogg;codecs=opus'].find(t=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t))||'';
   let mr;try{mr=new MediaRecorder(stream,type?{mimeType:type,audioBitsPerSecond:32000}:{})}catch(e){mr=new MediaRecorder(stream)}
   recV={mr,chunks:[],start:Date.now(),stream,ch:curCh,cancel:false};
   mr.ondataavailable=e=>{if(e.data&&e.data.size&&recV)recV.chunks.push(e.data)};
@@ -1682,8 +1683,23 @@ async function voiceStart(){
 function voiceStop(cancel){const r=recV;if(!r||r.stopping)return;r.stopping=true;r.cancel=!!cancel;r.end=Date.now();clearInterval(r.timer);try{if(r.mr.state!=='inactive')r.mr.stop();else voiceDone()}catch(e){voiceDone()}r.stream.getTracks().forEach(t=>t.stop())}
 async function voiceDone(){const r=recV;if(!r)return;recV=null;render();if(r.cancel)return;const dur=Math.min(30,((r.end||Date.now())-r.start)/1000);
   if(dur<0.8||!r.chunks.length){toast(L('That was too short to send.','Trop court pour être envoyé.'));return}
-  const blob=new Blob(r.chunks,{type:(r.mr.mimeType||'audio/webm').split(';')[0]});
-  cvBusy=true;render();try{const f=await upload(blob,L('Voice note','Note vocale'),{voice:true,dur});await sendMsg(r.ch,'',f.id)}catch(e){toast(e.message)}finally{cvBusy=false;render()}}
+  let blob=new Blob(r.chunks,{type:(r.mr.mimeType||'audio/webm').split(';')[0]});
+  cvBusy=true;render();try{blob=await playableVoice(blob);const f=await upload(blob,L('Voice note','Note vocale'),{voice:true,dur});await sendMsg(r.ch,'',f.id)}catch(e){toast(e.message)}finally{cvBusy=false;render()}}
+
+/* Voice notes must play on every phone and computer. AAC (what Safari records) plays everywhere; Opus does not play
+   in Safari, so a recording without AAC inside is turned into a small WAV file (16 kHz mono, under 1 MB for 30 s). */
+function wavOf(ab){const d=ab.getChannelData(0),rate=ab.sampleRate,v=new DataView(new ArrayBuffer(44+d.length*2)),w=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))};
+  w(0,'RIFF');v.setUint32(4,36+d.length*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,rate,true);v.setUint32(28,rate*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,d.length*2,true);
+  for(let i=0;i<d.length;i++){const x=Math.max(-1,Math.min(1,d[i]));v.setInt16(44+i*2,x<0?x*0x8000:x*0x7fff,true)}return new Blob([v],{type:'audio/wav'})}
+async function toWav(data){const AC=window.AudioContext||window.webkitAudioContext,ac=new AC();let buf;try{buf=await new Promise((ok,no)=>{const p=ac.decodeAudioData(data,ok,no);if(p&&p.then)p.then(ok,no)})}finally{try{ac.close()}catch(e){}}
+  const rate=16000,oc=new (window.OfflineAudioContext||window.webkitOfflineAudioContext)(1,Math.max(1,Math.ceil(buf.duration*rate)),rate),src=oc.createBufferSource();src.buffer=buf;src.connect(oc.destination);src.start(0);
+  return wavOf(await oc.startRendering())}
+async function playableVoice(blob){try{const head=new Uint8Array(await blob.slice(0,8192).arrayBuffer());let t='';for(const c of head)t+=String.fromCharCode(c);
+  if(/ftyp/.test(t)&&/mp4a/.test(t))return blob;return await toWav(await blob.arrayBuffer())}catch(e){console.warn('voice convert',e);return blob}}
+/* An older voice note this browser can't play: decode it here if possible, otherwise offer the file. */
+document.addEventListener('error',async e=>{const a=e.target;if(!(a instanceof HTMLAudioElement)||a.dataset.fixed||!a.closest('.voice'))return;a.dataset.fixed='1';
+  try{const r=await fetch(a.getAttribute('src'),{credentials:'same-origin'});if(!r.ok)throw 0;a.src=URL.createObjectURL(await toWav(await r.arrayBuffer()))}
+  catch(x){const box=a.closest('.voice');if(box)box.innerHTML=`${icon('mic')}<span class="mu">${L('This browser can’t play this voice note.','Ce navigateur ne peut pas lire cette note vocale.')}</span> <a href="${esc(a.getAttribute('src'))}" download="voice-note">${L('Download','Télécharger')}</a>`}},true);
 
 /* messages */
 const fsize=n=>n>=1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB';
